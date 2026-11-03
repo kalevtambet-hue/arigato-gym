@@ -188,6 +188,7 @@ Kui päev on loodud märkega `Ringtreening`, liigub rakendus pärast iga seeriat
 Pärast iga salvestatud seeriat, ka `Ei tulnud täis` järel, käivitub taimer `Puhkus`, näiteks `1:00`.
 
 - Taimer kasutab selle harjutuse puhkeaega. Kui puhkeaeg on 0, taimerit ei käivitata.
+- Pärast harjutuse viimast seeriat käivitub selle asemel taimer `Harjutuste vahel`, kui päeva järjekorras on veel pooleli harjutusi. See kasutab seadet `Harjutustevaheline puhkeaeg (sek)` (vaikimisi 60). Kui see on 0 või `Näita harjutustevahelist taimerit` on välja lülitatud, taimerit ei käivitata.
 - `Jätan vahele` lõpetab taimeri.
 - Taimer jääb nähtavaks ka siis, kui liigud järgmise harjutuse juurde.
 - Taimer jätkab õige ajaga ka pärast lehe uuesti laadimist või rakenduse uuesti avamist.
@@ -319,9 +320,10 @@ Lehel `Veel` → `Seaded` on:
 
 - `Välimus`: `Süsteemi järgi`, `Hele` või `Tume`;
 - `Vaikimisi puhkeaeg (sek)`: puhkeaeg, mille saavad edaspidi päevadesse lisatud harjutused (vaikimisi 60). Olemasolevaid harjutusi see ei muuda;
+- `Harjutustevaheline puhkeaeg (sek)` ja `Näita harjutustevahelist taimerit`: harjutuse viimase seeria järel käivituva taimeri pikkus ja sisse/välja lülitus;
 - `Arhiiv`: arhiveeritud treeningpäevad ja nupp `Taasta`;
 - `Andmed`: varundus, import, eksport ja andmete kustutamine;
-- `PWA`: versioon kujul `Versioon 0.1.2 (bdebace)`;
+- `PWA`: versioon kujul `Versioon 0.1.2 (<commit>)`, kus sulgudes on lühike commit-räsi;
 - `Abi`: lühike juhend rakenduses.
 
 ## Varundus ja taastamine
