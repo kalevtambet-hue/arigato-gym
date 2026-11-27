@@ -1003,6 +1003,43 @@ export function WorkoutPage() {
       );
   }
 
+  const restTimerAndUndo = (
+    <>
+      {restTimer && restTimer.workoutSessionId === activeSession?.id ? (
+        <div className="rest-timer-panel sticky-rest-timer">
+          <strong>{restTimer.kind === 'exercise' ? 'Harjutuste vahel' : 'Puhkus'}</strong>
+          <span>{formatRestTime(restTimer.remainingSeconds)}</span>
+          <button
+            type="button"
+            className="secondary-button"
+            onClick={() => {
+              writePersistedRestTimer(null);
+              setRestTimer(null);
+            }}
+          >
+            Jätan vahele
+          </button>
+        </div>
+      ) : null}
+      {lastSavedSet ? (
+        <div className="undo-row">
+          <button
+            type="button"
+            className="ghost-button"
+            onClick={async () => {
+              await undoSetResult(lastSavedSet.id);
+              setLastSavedSet(null);
+              writePersistedRestTimer(null);
+              setRestTimer(null);
+            }}
+          >
+            Võta tagasi
+          </button>
+        </div>
+      ) : null}
+    </>
+  );
+
   return (
     <section className="page workout-page">
       <div className="section-header">
@@ -1102,41 +1139,10 @@ export function WorkoutPage() {
         </>
       ) : null}
 
-      {activeSession && (restTimer?.workoutSessionId === activeSession.id || lastSavedSet) ? (
+      {activeSession && !nextExercise && (restTimer?.workoutSessionId === activeSession.id || lastSavedSet) ? (
         <div className="workout-workspace">
           <div className="workout-primary-column">
-            {restTimer?.workoutSessionId === activeSession.id ? (
-              <div className="rest-timer-panel sticky-rest-timer">
-                <strong>{restTimer.kind === 'exercise' ? 'Harjutuste vahel' : 'Puhkus'}</strong>
-                <span>{formatRestTime(restTimer.remainingSeconds)}</span>
-                <button
-                  type="button"
-                  className="secondary-button"
-                  onClick={() => {
-                    writePersistedRestTimer(null);
-                    setRestTimer(null);
-                  }}
-                >
-                  Jätan vahele
-                </button>
-              </div>
-            ) : null}
-            {lastSavedSet ? (
-              <div className="undo-row">
-                <button
-                  type="button"
-                  className="ghost-button"
-                  onClick={async () => {
-                    await undoSetResult(lastSavedSet.id);
-                    setLastSavedSet(null);
-                    writePersistedRestTimer(null);
-                    setRestTimer(null);
-                  }}
-                >
-                  Võta tagasi
-                </button>
-              </div>
-            ) : null}
+            {restTimerAndUndo}
           </div>
         </div>
       ) : null}
@@ -1144,6 +1150,7 @@ export function WorkoutPage() {
       {activeSession && nextExercise ? (
         <div className="workout-workspace">
           <div className="workout-primary-column">
+            {restTimerAndUndo}
             <ActiveExerciseCard
             exercise={nextExercise}
             setNumber={nextSetNumber}

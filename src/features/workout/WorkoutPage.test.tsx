@@ -818,6 +818,9 @@ describe('WorkoutPage', () => {
     const timer = await screen.findByText('Puhkus');
     expect(timer).toBeInTheDocument();
     expect(timer.closest('.rest-timer-panel')).toHaveClass('sticky-rest-timer');
+    expect(timer.closest('.workout-primary-column')).toBe(
+      screen.getByRole('heading', { name: 'Chest Press' }).closest('.workout-primary-column'),
+    );
     expect(screen.getByText('1:30')).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Jätan vahele' }));
