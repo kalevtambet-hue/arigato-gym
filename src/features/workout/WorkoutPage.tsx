@@ -1106,7 +1106,7 @@ export function WorkoutPage() {
         <div className="workout-workspace">
           <div className="workout-primary-column">
             {restTimer?.workoutSessionId === activeSession.id ? (
-              <div className="rest-timer-panel">
+              <div className="rest-timer-panel sticky-rest-timer">
                 <strong>{restTimer.kind === 'exercise' ? 'Harjutuste vahel' : 'Puhkus'}</strong>
                 <span>{formatRestTime(restTimer.remainingSeconds)}</span>
                 <button

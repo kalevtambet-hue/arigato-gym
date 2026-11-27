@@ -1538,6 +1538,13 @@ textarea {
   background: var(--surface-subtle);
 }
 
+.sticky-rest-timer {
+  position: sticky;
+  top: var(--space-2);
+  z-index: 10;
+  box-shadow: var(--shadow-sm);
+}
+
 .rest-timer-panel strong,
 .rest-timer-panel span {
   color: var(--text-strong);
@@ -1628,6 +1635,10 @@ textarea:focus-visible {
 
   .workout-secondary-column {
     position: sticky;
+    top: var(--space-4);
+  }
+
+  .sticky-rest-timer {
     top: var(--space-4);
   }
 
