@@ -741,7 +741,7 @@ describe('WorkoutPage', () => {
     expect(await screen.findByRole('heading', { name: 'Chest Press' })).toBeInTheDocument();
   });
 
-  it('starts a rest timer after saving a set and allows skipping it', async () => {
+  it('starts a rest timer after saving a set without a skip button', async () => {
     const timestamp = nowIso();
     const dayId = createId('day');
     const exerciseId = createId('exercise');
@@ -821,12 +821,8 @@ describe('WorkoutPage', () => {
     expect(timer.closest('.workout-primary-column')).toBe(
       screen.getByRole('heading', { name: 'Chest Press' }).closest('.workout-primary-column'),
     );
-    expect(screen.getByText('1:30')).toBeInTheDocument();
-
-    await user.click(screen.getByRole('button', { name: 'Jätan vahele' }));
-    await waitFor(() => {
-      expect(screen.queryByText('Puhkus')).not.toBeInTheDocument();
-    });
+    expect(screen.getByText('1:30')).toHaveClass('rest-timer-time');
+    expect(screen.queryByRole('button', { name: 'Jätan vahele' })).not.toBeInTheDocument();
   });
 
   it('shows an exercise-rest timer after advancing exercises', async () => {
@@ -854,13 +850,7 @@ describe('WorkoutPage', () => {
 
     expect(await screen.findByRole('heading', { name: 'Leg Press' })).toBeInTheDocument();
     expect(screen.getByText('Harjutuste vahel')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Jätan vahele' })).toBeInTheDocument();
-
-    await user.click(screen.getByRole('button', { name: 'Jätan vahele' }));
-    await waitFor(() => {
-      expect(screen.queryByText('Harjutuste vahel')).not.toBeInTheDocument();
-    });
-    expect(window.localStorage.getItem('treeninguabiline-rest-timer')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Jätan vahele' })).not.toBeInTheDocument();
   });
 
   it('starts the configured exercise-rest timer after completing an exercise', async () => {

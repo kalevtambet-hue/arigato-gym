@@ -1008,17 +1008,7 @@ export function WorkoutPage() {
       {restTimer && restTimer.workoutSessionId === activeSession?.id ? (
         <div className="rest-timer-panel sticky-rest-timer">
           <strong>{restTimer.kind === 'exercise' ? 'Harjutuste vahel' : 'Puhkus'}</strong>
-          <span>{formatRestTime(restTimer.remainingSeconds)}</span>
-          <button
-            type="button"
-            className="secondary-button"
-            onClick={() => {
-              writePersistedRestTimer(null);
-              setRestTimer(null);
-            }}
-          >
-            Jätan vahele
-          </button>
+          <span className="rest-timer-time">{formatRestTime(restTimer.remainingSeconds)}</span>
         </div>
       ) : null}
       {lastSavedSet ? (
