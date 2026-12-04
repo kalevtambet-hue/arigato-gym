@@ -125,6 +125,31 @@ describe('workout plan routes', () => {
     expect(screen.getByLabelText('Raskus (kg)')).toHaveValue(24);
   });
 
+  it('does not save a negative or zero set count from the day editor', async () => {
+    const seed = createInMemorySeed();
+    const timestamp = nowIso();
+    const exerciseId = createId('exercise');
+    const dayExerciseId = createId('day-exercise');
+    await db.workoutDays.bulkAdd(seed.workoutDays);
+    await db.exercises.add({ id: exerciseId, name: 'Sangpomm', machineNumber: '', notes: '', createdAt: timestamp, updatedAt: timestamp });
+    await db.dayExercises.add({ id: dayExerciseId, workoutDayId: seed.workoutDays[0].id, exerciseId, sortOrder: 0, targetSets: 3, successesRequired: 1, repMode: 'record', targetRepsMin: 10, targetRepsMax: 10, currentWeight: 40, weightStep: 4, restSeconds: 90, createdAt: timestamp, updatedAt: timestamp });
+
+    render(<MemoryRouter initialEntries={[`/kavad/${seed.workoutDays[0].id}`]}><App /></MemoryRouter>);
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: 'Ava Sangpomm' }));
+    const setsInput = screen.getByLabelText('Seeriate arv');
+
+    await user.clear(setsInput);
+    await user.type(setsInput, '-6');
+    expect(await screen.findByText('Väärtus peab olema vähemalt 1.')).toBeInTheDocument();
+    await user.clear(setsInput);
+    await user.type(setsInput, '0');
+    await user.tab();
+
+    expect((await db.dayExercises.get(dayExerciseId))?.targetSets).toBe(3);
+    expect(setsInput).toHaveValue(3);
+  });
+
   it('reorders exercises from the day edit view', async () => {
     const seed = createInMemorySeed();
     const timestamp = nowIso();

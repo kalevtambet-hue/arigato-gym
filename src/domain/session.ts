@@ -15,7 +15,8 @@ export function buildSessionExercises(
       exerciseId: item.exerciseId,
       exerciseName: item.exerciseName,
       machineNumber: item.machineNumber,
-      targetSets: item.targetSets,
+      // A workout needs at least one set; guards against invalid stored plans (e.g. 0 or -6).
+      targetSets: Math.max(1, Math.floor(item.targetSets) || 1),
       successesRequired: item.successesRequired,
       repMode: item.repMode,
       targetRepsMin: item.targetRepsMin,
