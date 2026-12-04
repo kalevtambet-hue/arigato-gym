@@ -995,9 +995,11 @@ describe('WorkoutPage', () => {
     firstRender.unmount();
     render(<WorkoutPage />);
 
+    // Wait for the active exercise first: until session exercises load, the timer
+    // renders in a temporary container that is replaced once the exercise appears.
+    expect(await screen.findByRole('heading', { name: 'Chest Press' })).toBeInTheDocument();
     expect(await screen.findByText('Puhkus')).toBeInTheDocument();
     expect(screen.getByText('1:20')).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'Chest Press' })).toBeInTheDocument();
   });
 
   it('uses mobile-friendly numeric keyboards for failed reps and target editing', async () => {
