@@ -1,5 +1,6 @@
 import type { RepMode, SetResultRecord, WorkoutSessionExerciseRecord } from '../../db/types';
-import { formatTarget, isDurationMode } from '../../domain/targetMode';
+import { formatRepRecord, isNewRepRecord, type RepRecordSummary } from '../../domain/repRecord';
+import { formatTarget, isDurationMode, isRecordMode } from '../../domain/targetMode';
 import {
   clampRepValue,
   getProgressionRecommendationCopy,
@@ -18,6 +19,8 @@ type ActiveExerciseCardProps = {
   onRepsChange: (reps: number) => void;
   onSetClick?: (setNumber: number) => void;
   afterTarget?: React.ReactNode;
+  /** Record before today's workout; only used for record-mode exercises. */
+  repRecord?: RepRecordSummary;
   children?: React.ReactNode;
 };
 
@@ -35,6 +38,7 @@ export function ActiveExerciseCard({
   onRepsChange,
   onSetClick,
   afterTarget,
+  repRecord,
   children,
 }: ActiveExerciseCardProps) {
   const repStepper = getRepStepperPresentation(
@@ -45,8 +49,19 @@ export function ActiveExerciseCard({
   const fixedReps = isFixedMode(exercise.repMode);
   const durationMode = isDurationMode(exercise.repMode);
   const repetitionRangeMode = exercise.repMode === 'range';
+  const recordMode = isRecordMode(exercise.repMode);
   const resultsBySet = new Map(setResults.map((result) => [result.setNumber, result]));
   const unit = durationMode ? 'min' : 'kordust';
+  const previousRecord = repRecord?.atWeight ?? null;
+  const recordSetIds = new Set<string>();
+  let runningBest = previousRecord?.reps ?? 0;
+  for (const result of [...setResults].sort((left, right) => left.setNumber - right.setNumber)) {
+    if (result.completedReps > runningBest) {
+      recordSetIds.add(result.id);
+      runningBest = result.completedReps;
+    }
+  }
+  const todayBest = setResults.reduce((best, result) => Math.max(best, result.completedReps), 0);
 
   return (
     <article className="workout-card active-exercise-card" data-testid="active-workout-card">
@@ -64,6 +79,29 @@ export function ActiveExerciseCard({
         </strong>
         <span>Seeria {setNumber} / {exercise.targetSets}</span>
       </div>
+
+      {recordMode ? (
+        <div className="rep-record-panel" data-testid="rep-record-panel">
+          {previousRecord ? (
+            <p>
+              <span className="active-control-label">Senine rekord</span>{' '}
+              <strong>{formatRepRecord(previousRecord)}</strong>
+            </p>
+          ) : repRecord?.best ? (
+            <p>
+              Selle raskusega rekordit veel pole. Parim: <strong>{formatRepRecord(repRecord.best)}</strong>
+            </p>
+          ) : (
+            <p>Rekordit veel pole. Tänane parim seeria saab esimeseks rekordiks.</p>
+          )}
+          {todayBest > 0 ? (
+            <p className={isNewRepRecord(todayBest, previousRecord) ? 'rep-record-new' : undefined}>
+              {`Tänane parim: ${todayBest} kordust`}
+              {isNewRepRecord(todayBest, previousRecord) ? ' · uus rekord! 🏆' : ''}
+            </p>
+          ) : null}
+        </div>
+      ) : null}
 
       {afterTarget}
 
@@ -110,7 +148,23 @@ export function ActiveExerciseCard({
                   −
                 </button>
               ) : null}
-              <strong>{fixedReps ? repStepper.targetValue : selectedReps}</strong>
+              {recordMode ? (
+                <input
+                  className="stepper-input"
+                  type="number"
+                  inputMode="numeric"
+                  min="0"
+                  aria-label="Kordused"
+                  value={selectedReps}
+                  onChange={(event) => {
+                    const value = Number(event.target.value);
+                    onRepsChange(Number.isFinite(value) ? Math.max(0, Math.floor(value)) : 0);
+                  }}
+                  onFocus={(event) => event.target.select()}
+                />
+              ) : (
+                <strong>{fixedReps ? repStepper.targetValue : selectedReps}</strong>
+              )}
               {!fixedReps ? (
                 <button
                   type="button"
@@ -130,8 +184,10 @@ export function ActiveExerciseCard({
         {setStates.map((state, index) => {
           const number = index + 1;
           const result = resultsBySet.get(number);
-          const value = result?.completedReps ?? repStepper.targetValue;
+          const value = result?.completedReps ?? (recordMode ? null : repStepper.targetValue);
           const status = state === 'success' ? '✓ tehtud' : state === 'failed' ? '✕ puudu' : number === setNumber ? 'sinu kord' : 'ootel';
+          const recordBadge = recordMode && result && recordSetIds.has(result.id) ? ' · 🏆 rekord' : '';
+          const label = value == null ? `Seeria ${number} · ${status}` : `Seeria ${number} · ${value} ${unit} · ${status}${recordBadge}`;
 
           return (
             <button
@@ -143,7 +199,7 @@ export function ActiveExerciseCard({
               disabled={state === 'pending'}
               onClick={() => onSetClick?.(number)}
             >
-              {`Seeria ${number} · ${value} ${unit} · ${status}`}
+              {label}
             </button>
           );
         })}

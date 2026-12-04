@@ -21,7 +21,8 @@ import { decideProgression, qualifyingSetEvidence, type ProgressionDecision } fr
 import { countConsecutiveSuccesses } from '../../domain/consecutiveProgression';
 import { getNextWorkoutExercise } from '../../domain/nextWorkoutExercise';
 import { buildSessionExercises } from '../../domain/session';
-import { formatTarget, getSuccessValue, isDurationMode } from '../../domain/targetMode';
+import { findRepRecord, formatRepRecord, isNewRepRecord, type RepRecordInput, type RepRecordSummary } from '../../domain/repRecord';
+import { formatTarget, getSuccessValue, isDurationMode, isRecordMode } from '../../domain/targetMode';
 import { createId } from '../../lib/id';
 import { getExerciseRestSeconds, getShowExerciseRestTimer } from '../settings/exerciseRestTimer';
 import { getSessionCompletionKind } from './workoutPresentation';
@@ -48,6 +49,7 @@ function getPreviewTargetType(mode: RepMode) {
   if (mode === 'range') return 'Vahemik';
   if (mode === 'fixed') return 'Kindel';
   if (mode === 'duration-range') return 'Kestuse vahemik';
+  if (mode === 'record') return 'Rekord';
   return 'Kindel kestus';
 }
 
@@ -112,11 +114,36 @@ function progressionTargetFor(item: WorkoutSessionExerciseRecord) {
 }
 
 function formatRepsValue(repMode: RepMode, min: number, max: number) {
+  if (repMode === 'record') {
+    return 'max';
+  }
+
   if (repMode === 'fixed' || repMode === 'duration-fixed') {
     return String(min);
   }
 
   return `${min}-${max}`;
+}
+
+type RecordHistory = Omit<RepRecordInput, 'exerciseId'>;
+
+function repRecordFor(history: RecordHistory | undefined, exerciseId: string | null | undefined, weight: number): RepRecordSummary {
+  if (!history || !exerciseId) {
+    return { atWeight: null, best: null };
+  }
+
+  return findRepRecord({ ...history, exerciseId }, weight);
+}
+
+function defaultRepsFor(
+  item: Pick<WorkoutSessionExerciseRecord, 'repMode' | 'targetRepsMin' | 'targetRepsMax'>,
+  record: RepRecordSummary,
+) {
+  if (isRecordMode(item.repMode)) {
+    return record.atWeight?.reps ?? record.best?.reps ?? item.targetRepsMin;
+  }
+
+  return getSuccessValue(item.repMode, item.targetRepsMin, item.targetRepsMax);
 }
 
 function formatWeightValue(weight: number) {
@@ -612,6 +639,14 @@ export function WorkoutPage() {
     [activeSession?.id, sessionExercises?.length],
   );
   const exerciseEvents = useLiveQuery(() => db.exerciseEvents.toArray(), []);
+  const recordHistory = useLiveQuery<RecordHistory>(async () => {
+    const [sessions, historySessionExercises, historySetResults] = await Promise.all([
+      db.sessions.toArray(),
+      db.sessionExercises.toArray(),
+      db.setResults.toArray(),
+    ]);
+    return { sessions, sessionExercises: historySessionExercises, setResults: historySetResults };
+  }, []);
   const [failureTarget, setFailureTarget] = useState<{
     sessionExerciseId: string;
     setNumber: number;
@@ -763,11 +798,19 @@ export function WorkoutPage() {
     [nextExercise, nextExerciseResults],
   );
 
-  const nextExerciseRepTarget = nextExercise
-    ? getSuccessValue(nextExercise.repMode, nextExercise.targetRepsMin, nextExercise.targetRepsMax)
-    : null;
+  const nextExerciseRecordId = nextExercise ? nextExercise.exerciseId ?? dayExerciseMap.get(nextExercise.dayExerciseId)?.exerciseId ?? null : null;
+  const nextExerciseRecord = useMemo(
+    () =>
+      nextExercise && isRecordMode(nextExercise.repMode)
+        ? repRecordFor(recordHistory, nextExerciseRecordId, nextExercise.currentWeight)
+        : { atWeight: null, best: null },
+    [nextExercise, nextExerciseRecordId, recordHistory],
+  );
+  const nextExerciseRepTarget = nextExercise ? defaultRepsFor(nextExercise, nextExerciseRecord) : null;
   const nextExerciseRepResetKey = nextExercise
-    ? `${nextExercise.id}:${nextExercise.repMode}:${nextExercise.targetRepsMin}:${nextExercise.targetRepsMax}`
+    ? `${nextExercise.id}:${nextExercise.repMode}:${nextExercise.targetRepsMin}:${nextExercise.targetRepsMax}:${
+        isRecordMode(nextExercise.repMode) ? nextExercise.currentWeight : ''
+      }`
     : null;
 
   const sessionCompletionKind = useMemo(() => {
@@ -1117,6 +1160,14 @@ export function WorkoutPage() {
                       <span className="muted workout-preview-target">
                         {item.targetSets} x {formatTarget(item.repMode, item.targetRepsMin, item.targetRepsMax, item.currentWeight)}
                       </span>
+                      {isRecordMode(item.repMode) ? (
+                        <span className="muted workout-preview-record">
+                          {(() => {
+                            const record = repRecordFor(recordHistory, item.exerciseId, item.currentWeight).atWeight;
+                            return record ? `Rekord: ${formatRepRecord(record)}` : 'Rekordit veel pole';
+                          })()}
+                        </span>
+                      ) : null}
                     </li>
                   ))}
                 </ul>
@@ -1146,8 +1197,9 @@ export function WorkoutPage() {
             setNumber={nextSetNumber}
             setStates={nextExerciseSetStates}
             setResults={nextExerciseResults}
-            selectedReps={selectedReps ?? getSuccessValue(nextExercise.repMode, nextExercise.targetRepsMin, nextExercise.targetRepsMax)}
+            selectedReps={selectedReps ?? defaultRepsFor(nextExercise, nextExerciseRecord)}
             onRepsChange={setSelectedReps}
+            repRecord={nextExerciseRecord}
             onWeightChange={(weight) =>
               queueWeightAdjustment(nextExercise, nextExerciseBaseId ?? '', weight)
             }
@@ -1159,7 +1211,7 @@ export function WorkoutPage() {
                 id: targetResult.id,
                 sessionExerciseId: targetResult.workoutSessionExerciseId,
                 setNumber: targetResult.setNumber,
-                status: targetResult.status,
+                status: isRecordMode(nextExercise.repMode) ? 'success' : targetResult.status,
                 reps: String(targetResult.completedReps),
               });
             }}
@@ -1217,8 +1269,10 @@ export function WorkoutPage() {
                     <option value="fixed">Fikseeritud kordused + raskus</option>
                     <option value="duration-range">Ajavahemik</option>
                     <option value="duration-fixed">Fikseeritud aeg</option>
+                    <option value="record">Rekord: max kordused + raskus</option>
                   </select>
                 </label>
+                {weightEditTarget.repMode !== 'record' ? (
                 <label htmlFor="sessionTargetMin">
                   {weightEditTarget.repMode === 'fixed' || weightEditTarget.repMode === 'duration-fixed'
                     ? weightEditTarget.repMode === 'duration-fixed'
@@ -1240,6 +1294,7 @@ export function WorkoutPage() {
                     }
                   />
                 </label>
+                ) : null}
                 {weightEditTarget.repMode === 'range' || weightEditTarget.repMode === 'duration-range' ? (
                   <label htmlFor="sessionTargetMax">
                     {weightEditTarget.repMode === 'duration-range' ? 'Max kestus (min)' : 'Max kordused'}
@@ -1318,9 +1373,10 @@ export function WorkoutPage() {
                       const hasMax =
                         weightEditTarget.repMode === 'range' || weightEditTarget.repMode === 'duration-range';
                       const hasWeight = !isDurationMode(weightEditTarget.repMode);
+                      const hasMin = weightEditTarget.repMode !== 'record';
                       const visibleValues = [
                         weightEditTarget.targetSets,
-                        weightEditTarget.targetRepsMin,
+                        ...(hasMin ? [weightEditTarget.targetRepsMin] : []),
                         ...(hasMax ? [weightEditTarget.targetRepsMax] : []),
                         ...(hasWeight ? [weightEditTarget.currentWeight] : []),
                         weightEditTarget.restSeconds,
@@ -1331,7 +1387,9 @@ export function WorkoutPage() {
                       }
 
                       const parsedTargetSets = Number(weightEditTarget.targetSets);
-                      const parsedMin = Number(weightEditTarget.targetRepsMin);
+                      const parsedMin = hasMin
+                        ? Number(weightEditTarget.targetRepsMin)
+                        : Math.max(1, Number(weightEditTarget.targetRepsMin) || 1);
                       const parsedMax = hasMax ? Number(weightEditTarget.targetRepsMax) : parsedMin;
                       const parsedWeight = hasWeight ? Number(weightEditTarget.currentWeight) : 0;
                       const parsedRestSeconds = Number(weightEditTarget.restSeconds);
@@ -1391,6 +1449,7 @@ export function WorkoutPage() {
             {setEditTarget?.sessionExerciseId === nextExercise.id ? (
               <div className="inline-set-editor">
                 <h4>{`Muuda seeriat ${setEditTarget.setNumber}`}</h4>
+                {!isRecordMode(nextExercise.repMode) ? (
                 <div className="button-row">
                   <button
                     type="button"
@@ -1427,9 +1486,14 @@ export function WorkoutPage() {
                     Ei tulnud täis
                   </button>
                 </div>
-                {setEditTarget.status === 'failed' ? (
+                ) : null}
+                {setEditTarget.status === 'failed' || isRecordMode(nextExercise.repMode) ? (
                   <label htmlFor="editCompletedReps">
-                    {isDurationMode(nextExercise.repMode) ? 'Tegelik kestus (min)' : 'Tegelikud kordused'}
+                    {isDurationMode(nextExercise.repMode)
+                      ? 'Tegelik kestus (min)'
+                      : isRecordMode(nextExercise.repMode)
+                        ? 'Kordused'
+                        : 'Tegelikud kordused'}
                     <input
                       id="editCompletedReps"
                       type="number"
@@ -1444,7 +1508,7 @@ export function WorkoutPage() {
                     />
                   </label>
                 ) : null}
-                {setEditError && setEditTarget.status === 'failed' ? <p className="form-error" role="alert">{setEditError}</p> : null}
+                {setEditError && (setEditTarget.status === 'failed' || isRecordMode(nextExercise.repMode)) ? <p className="form-error" role="alert">{setEditError}</p> : null}
                 <div className="button-row">
                   <button
                     type="button"
@@ -1480,7 +1544,7 @@ export function WorkoutPage() {
                         nextExercise.targetRepsMin,
                         nextExercise.targetRepsMax,
                       );
-                      if (setEditTarget.status === 'failed') {
+                      if (setEditTarget.status === 'failed' || isRecordMode(nextExercise.repMode)) {
                         const repsText = setEditTarget.reps.trim();
                         const parsedReps = Number(repsText);
                         if (!repsText || !Number.isFinite(parsedReps) || parsedReps < 0) {
@@ -1709,9 +1773,10 @@ export function WorkoutPage() {
               nextExercise,
               nextSetNumber,
               'success',
-              completedReps ?? selectedReps ?? getSuccessValue(nextExercise.repMode, nextExercise.targetRepsMin, nextExercise.targetRepsMax),
+              completedReps ?? selectedReps ?? defaultRepsFor(nextExercise, nextExerciseRecord),
             )
           }
+          allowFailure={!isRecordMode(nextExercise.repMode)}
           successReps={
             nextExercise.repMode === 'range'
               ? Array.from(
@@ -1761,6 +1826,29 @@ export function WorkoutPage() {
                   historicalSessionExercises,
                   historicalResultsByExercise,
                 );
+
+                if (isRecordMode(item.repMode)) {
+                  const previous = findRepRecord(
+                    {
+                      exerciseId: item.exerciseId ?? dayExerciseMap.get(item.dayExerciseId)?.exerciseId ?? '',
+                      sessions: completedSessions.filter((entry) => entry.id !== activeSession.id),
+                      sessionExercises: historicalSessionExercises,
+                      setResults: historicalSetResults,
+                    },
+                    item.currentWeight,
+                  ).atWeight;
+                  const todayBest = Math.max(0, ...decision.actual.metricValues);
+                  const recordNote = isNewRepRecord(todayBest, previous)
+                    ? ` Uus rekord: ${todayBest} kordust! 🏆`
+                    : previous
+                      ? ` Rekord jääb: ${formatRepRecord(previous)}.`
+                      : '';
+                  return {
+                    id: item.id,
+                    name: item.exerciseName,
+                    decision: { ...decision, explanation: `${decision.explanation}${recordNote}` },
+                  };
+                }
 
                 return {
                   id: item.id,

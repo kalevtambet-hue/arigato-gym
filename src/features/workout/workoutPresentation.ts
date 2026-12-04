@@ -10,6 +10,15 @@ export function clampRepValue(value: number, minimum: number, maximum: number) {
 }
 
 export function getRepStepperPresentation(repMode: RepMode, minimum: number, maximum: number) {
+  if (repMode === 'record') {
+    return {
+      minimum: 0,
+      maximum: Number.POSITIVE_INFINITY,
+      targetValue: minimum,
+      step: 1,
+    };
+  }
+
   const isRange = isRangeMode(repMode);
 
   return {
@@ -32,6 +41,10 @@ export function getProgressionRecommendationCopy({
   },
   'repMode' | 'successesRequired' | 'weightStep'
 >) {
+  if (repMode === 'record') {
+    return 'Rekordiharjutus: sihti ega automaatset tõusu pole. Tee igas seerias nii palju kordusi, kui jaksad.';
+  }
+
   const successTarget = isRangeMode(repMode)
     ? isDurationMode(repMode)
       ? 'kestusvahemiku ülemise piirini'

@@ -3,7 +3,7 @@ import { isDurationMode } from './targetMode';
 import { countConsecutiveSuccesses } from './consecutiveProgression';
 import type { SetResultRecord, WorkoutSessionExerciseRecord, WorkoutSessionRecord } from '../db/types';
 
-export type ProgressionReason = 'advanced' | 'success' | 'failed' | 'incomplete' | 'ceiling' | 'mixed-actual-loads';
+export type ProgressionReason = 'advanced' | 'success' | 'failed' | 'incomplete' | 'ceiling' | 'mixed-actual-loads' | 'record';
 
 export type ActualLoadSource =
   | 'recorded'
@@ -277,10 +277,41 @@ function explanationFor(reason: ProgressionReason, actual: ProgressionDecision['
     case 'incomplete': return `Kõik planeeritud seeriad ei ole veel kirjas.${loadNote}`;
     case 'ceiling': return `Seatud kaalulagi ei luba järgmist tõusu.${loadNote}`;
     case 'mixed-actual-loads': return `Mitme tegeliku tööraskuse tõttu automaatset raskuse tõusu ei tehtud.${loadNote}`;
+    case 'record': {
+      const best = actual.metricValues.length > 0 ? Math.max(...actual.metricValues) : null;
+      return best == null
+        ? 'Rekordiharjutus: sihti ega automaatset tõusu pole.'
+        : `Rekordiharjutus: sihti ega automaatset tõusu pole. Tänane parim seeria: ${best} kordust.`;
+    }
   }
 }
 
+function decideRecordProgression(input: ProgressionDecisionInput): ProgressionDecision {
+  const sessionTarget = { ...input.target };
+  const workSets = sortedResults(input.results).filter((result) => result.setKind == null || result.setKind === 'work');
+  const actual = {
+    metricValues: workSets.map((result) => result.completedReps),
+    completedSetCount: workSets.length,
+    qualifies: false,
+    load: { value: null, source: 'not-applicable' as const, differsFromTarget: false, distinctValues: [] },
+  };
+
+  return {
+    sessionTarget,
+    actual,
+    nextTarget: { ...sessionTarget },
+    progressed: false,
+    consecutiveSuccesses: 0,
+    reason: 'record',
+    explanation: explanationFor('record', actual, sessionTarget),
+  };
+}
+
 export function decideProgression(input: ProgressionDecisionInput): ProgressionDecision {
+  if (input.target.repMode === 'record') {
+    return decideRecordProgression(input);
+  }
+
   const sessionTarget = { ...input.target };
   const evidence = qualifyingSetEvidence(sessionTarget, input.results);
   const actual = {

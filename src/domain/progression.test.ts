@@ -609,3 +609,32 @@ describe('recomputeProgressionFromHistory', () => {
     expect(entries).toEqual(before);
   });
 });
+
+describe('decideProgression for record exercises', () => {
+  it('never changes the target and reports the best set of the day', () => {
+    const target = {
+      repMode: 'record' as const,
+      targetSets: 2,
+      successesRequired: 1,
+      targetRepsMin: 10,
+      targetRepsMax: 10,
+      currentWeight: 24,
+      weightStep: 4,
+    };
+
+    const decision = decideProgression({
+      target,
+      results: [
+        { setNumber: 1, status: 'success', completedReps: 34, usedWeight: 24 },
+        { setNumber: 2, status: 'success', completedReps: 38, usedWeight: 24 },
+      ],
+      previousConsecutiveSuccesses: 3,
+    });
+
+    expect(decision.reason).toBe('record');
+    expect(decision.progressed).toBe(false);
+    expect(decision.nextTarget).toEqual(target);
+    expect(decision.actual.metricValues).toEqual([34, 38]);
+    expect(decision.explanation).toContain('Tänane parim seeria: 38 kordust');
+  });
+});

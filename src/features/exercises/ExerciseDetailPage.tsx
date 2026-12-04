@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { db } from '../../db/appDb';
 import type { ExerciseRecord } from '../../db/types';
+import { findRepRecord, formatRepRecord } from '../../domain/repRecord';
 import { formatTarget } from '../../domain/targetMode';
 import { ExerciseForm } from './ExerciseForm';
 
@@ -37,8 +38,13 @@ export function ExerciseDetailPage() {
       ? setResults.filter((result) => result.workoutSessionExerciseId === latest.id)
       : [];
 
+    const repRecord = plan?.repMode === 'record'
+      ? findRepRecord({ exerciseId, sessions, sessionExercises, setResults }, plan.currentWeight)
+      : null;
+
     return {
       plan,
+      repRecord,
       latest,
       successfulSets: latestResults.filter((result) => result.status === 'success').length,
     };
@@ -86,6 +92,18 @@ export function ExerciseDetailPage() {
           <span>Viimane</span>
           {summary?.latest ? <strong>{`Viimane: ${summary.latest.currentWeight} kg · ${summary.successfulSets}/${summary.latest.targetSets} tehtud`}</strong> : <strong>Viimane treening puudub</strong>}
         </article>
+        {summary?.repRecord ? (
+          <article className="exercise-summary-item" data-testid="exercise-rep-record">
+            <span>Rekord</span>
+            {summary.repRecord.atWeight ? (
+              <strong>{`Rekord: ${formatRepRecord(summary.repRecord.atWeight)}`}</strong>
+            ) : summary.repRecord.best ? (
+              <strong>{`Rekord: ${formatRepRecord(summary.repRecord.best)}`}</strong>
+            ) : (
+              <strong>Rekordit veel pole</strong>
+            )}
+          </article>
+        ) : null}
         <article className="exercise-summary-item">
           <span>Järgmine siht</span>
           {summary?.plan ? <strong>{`Järgmine siht: ${summary.plan.targetSets} × ${formatTarget(summary.plan.repMode, summary.plan.targetRepsMin, summary.plan.targetRepsMax, summary.plan.currentWeight)}`}</strong> : <strong>Järgmine siht puudub</strong>}

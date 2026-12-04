@@ -95,4 +95,17 @@ describe('correctHistoricalSetResult', () => {
     expect(await db.setResults.get('duration-set')).toMatchObject({ status: 'success', completedReps: 70, usedWeight: null });
     expect(await db.dayExercises.get('duration-owner')).toMatchObject({ targetRepsMin: 65, targetRepsMax: 65, currentWeight: 0 });
   });
+  it('corrects a record-exercise set without touching the planned weight', async () => {
+    const timestamp = '2026-01-01T10:00:00.000Z';
+    await db.workoutDays.add({ id: 'day', name: 'Päev', notes: '', sortOrder: 0, isArchived: false, createdAt: timestamp, updatedAt: timestamp });
+    await db.dayExercises.add({ id: 'kb-owner', workoutDayId: 'day', exerciseId: 'kb', sortOrder: 0, targetSets: 1, successesRequired: 1, repMode: 'record', targetRepsMin: 10, targetRepsMax: 10, currentWeight: 28, weightStep: 4, restSeconds: 90, createdAt: timestamp, updatedAt: timestamp });
+    await db.sessions.add({ id: 'kb-session', workoutDayId: 'day', performedAt: timestamp, status: 'completed', createdAt: timestamp, updatedAt: timestamp });
+    await db.sessionExercises.add({ id: 'kb-exercise', workoutSessionId: 'kb-session', dayExerciseId: 'kb-owner', exerciseId: 'kb', exerciseName: 'Sangpomm', machineNumber: '', targetSets: 1, successesRequired: 1, repMode: 'record', targetRepsMin: 10, targetRepsMax: 10, currentWeight: 24, weightStep: 4, orderIndex: 0 });
+    await db.setResults.add({ id: 'kb-set', workoutSessionExerciseId: 'kb-exercise', setNumber: 1, status: 'success', completedReps: 34, usedWeight: 24 });
+
+    await correctHistoricalSetResult('kb-set', { status: 'success', completedReps: 36, usedWeight: 24 });
+
+    expect(await db.setResults.get('kb-set')).toMatchObject({ completedReps: 36 });
+    expect(await db.dayExercises.get('kb-owner')).toMatchObject({ currentWeight: 28, targetRepsMin: 10 });
+  });
 });

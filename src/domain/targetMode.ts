@@ -8,11 +8,19 @@ export function isFixedMode(mode: RepMode) {
   return mode === 'fixed' || mode === 'duration-fixed';
 }
 
+export function isRecordMode(mode: RepMode) {
+  return mode === 'record';
+}
+
 export function isRangeMode(mode: RepMode) {
   return mode === 'range' || mode === 'duration-range';
 }
 
 export function formatTarget(mode: RepMode, min: number, max: number, weight: number) {
+  if (mode === 'record') {
+    return weight > 0 ? `max kordused · ${weight} kg` : 'max kordused';
+  }
+
   if (mode === 'range') {
     return `${min}-${max} x ${weight} kg`;
   }

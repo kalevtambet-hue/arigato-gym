@@ -103,6 +103,28 @@ describe('workout plan routes', () => {
     expect(screen.getByLabelText('Sihi tüüp')).toHaveValue('range');
   });
 
+  it('switches a day exercise to a record target without reps or success settings', async () => {
+    const seed = createInMemorySeed();
+    const timestamp = nowIso();
+    const exerciseId = createId('exercise');
+    const dayExerciseId = createId('day-exercise');
+    await db.workoutDays.bulkAdd(seed.workoutDays);
+    await db.exercises.add({ id: exerciseId, name: 'Sangpomm', machineNumber: '', notes: '', createdAt: timestamp, updatedAt: timestamp });
+    await db.dayExercises.add({ id: dayExerciseId, workoutDayId: seed.workoutDays[0].id, exerciseId, sortOrder: 0, targetSets: 3, successesRequired: 1, repMode: 'fixed', targetRepsMin: 15, targetRepsMax: 15, currentWeight: 24, weightStep: 4, restSeconds: 90, createdAt: timestamp, updatedAt: timestamp });
+
+    render(<MemoryRouter initialEntries={[`/kavad/${seed.workoutDays[0].id}`]}><App /></MemoryRouter>);
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByRole('button', { name: 'Ava Sangpomm' }));
+    await user.selectOptions(screen.getByLabelText('Sihi tüüp'), 'record');
+
+    await waitFor(async () => expect((await db.dayExercises.get(dayExerciseId))?.repMode).toBe('record'));
+    expect(await screen.findByText('3 x max kordused · 24 kg')).toBeInTheDocument();
+    expect(screen.queryByLabelText('Kordused')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Õnnestumisi enne tõusu')).not.toBeInTheDocument();
+    expect(screen.getByLabelText('Raskus (kg)')).toHaveValue(24);
+  });
+
   it('reorders exercises from the day edit view', async () => {
     const seed = createInMemorySeed();
     const timestamp = nowIso();

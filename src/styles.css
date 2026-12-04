@@ -2045,3 +2045,39 @@ textarea:focus-visible {
   padding: 0;
   accent-color: var(--accent);
 }
+
+.stepper-control > .stepper-input {
+  width: 100%;
+  min-width: 0;
+  text-align: center;
+  color: var(--text-strong);
+  font-size: clamp(1.45rem, 4vw, 2rem);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  padding: 0.3rem 0.2rem;
+}
+
+.rep-record-panel {
+  display: grid;
+  gap: 0.2rem;
+  margin: 0;
+}
+
+.rep-record-panel p {
+  margin: 0;
+  color: var(--text-muted);
+}
+
+.rep-record-panel strong {
+  color: var(--text-strong);
+}
+
+.rep-record-panel .rep-record-new {
+  color: var(--accent-strong);
+  font-weight: 700;
+}
+
+.sticky-action-bar > button:only-child {
+  grid-column: 1 / -1;
+}
