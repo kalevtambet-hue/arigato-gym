@@ -233,6 +233,7 @@ Tõus:
 - Järjestikuseid õnnestumisi on veel vähem kui vaja.
 - Ühe harjutuse seeriad tehti eri raskustega.
 - Treening lõpetati poolikuna või katkestati. Siis järgmist sihti ei arvutata.
+- Treening lõpetati enne tähtaega ja harjutus jäi pooleli või tegemata. Selle harjutuse siht ei muutu ja seda treeningut ei loeta ka ebaõnnestumiseks: järjestikuste õnnestumiste lugemine ei katke.
 
 Kui siht ei tõuse, jääb järgmiseks korraks sama siht. Kui muutsid treeningu ajal raskust, jääb sihiks viimati valitud raskus.
 
@@ -251,6 +252,14 @@ Lehe `Treening` ülaossa ilmub plokk `Järgmine siht`. Iga harjutuse juures on:
 
 Plokk on nähtav, kuni oled lehel `Treening`. Kui lahkud lehelt või laadid selle uuesti, plokk kaob. Järgmise sihi leiad siis lehelt `Harjutused` või päeva valikust lehel `Treening`.
 
+### Lõpeta enne tähtaega
+
+Kui oled vähemalt ühe seeria salvestanud, on aktiivse harjutuse kaardil nupp `Lõpeta treening`. See küsib kinnitust ja lõpetab treeningu kohe:
+
+- kõik tehtud seeriad jäävad ajalukku;
+- lõpuni tehtud harjutustele arvutatakse järgmine siht tavapäraselt;
+- pooleli jäänud või tegemata harjutuste siht ei muutu ja need ei katkesta järjestikuste õnnestumiste lugemist.
+
 ### Treening jäi poolikuks
 
 Kui mõni planeeritud seeria pole korrektselt kirjas, näed teadet `Treening jäi poolikuks` ja nuppu `Lõpeta poolikuna`. Selline treening läheb ajalukku märkega `Pooleli lõpetatud`. Järgmist sihti ei arvutata.
@@ -260,7 +269,7 @@ Kui mõni planeeritud seeria pole korrektselt kirjas, näed teadet `Treening jä
 `Katkesta treening` küsib kinnitust.
 
 - Kui ühtegi seeriat pole salvestatud, kustutatakse treening jäljetult. Sobib, kui valisid vale päeva.
-- Kui seeriaid on salvestatud, jääb treening ajalukku märkega `Katkestatud`. Järgmist sihti ei arvutata.
+- Kui seeriaid on salvestatud, jääb treening ajalukku märkega `Katkestatud`. Järgmist sihti ei arvutata ühelegi harjutusele. Kui tahad, et lõpuni tehtud harjutused progresseeruksid, kasuta `Lõpeta treening`.
 
 ## Ajalugu ja rekordid
 
