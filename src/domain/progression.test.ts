@@ -482,6 +482,19 @@ describe('recomputeProgressionFromHistory', () => {
     });
   });
 
+  it('treats an exercise left unfinished in an early-ended workout as neutral for the success streak', () => {
+    const result = recomputeProgressionFromHistory({
+      dayExerciseId: ownerDayExerciseId,
+      entries: [
+        historyEntry({ sessionId: 'first', performedAt: '2026-01-01T10:00:00.000Z' }),
+        historyEntry({ sessionId: 'unfinished', performedAt: '2026-01-02T10:00:00.000Z', results: [{}] }),
+        historyEntry({ sessionId: 'second', performedAt: '2026-01-03T10:00:00.000Z' }),
+      ],
+    });
+
+    expect(result?.decision).toMatchObject({ reason: 'advanced', nextTarget: { currentWeight: 82.5 } });
+  });
+
   it('removes a later advance when an earlier success is corrected to failure', () => {
     const result = recomputeProgressionFromHistory({
       dayExerciseId: ownerDayExerciseId,
