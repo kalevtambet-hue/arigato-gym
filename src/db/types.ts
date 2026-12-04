@@ -1,4 +1,4 @@
-export type RepMode = 'fixed' | 'range' | 'duration-fixed' | 'duration-range';
+export type RepMode = 'fixed' | 'range' | 'duration-fixed' | 'duration-range' | 'record';
 
 export type WorkoutSessionStatus = 'active' | 'completed' | 'partial' | 'aborted';
 

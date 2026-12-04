@@ -51,6 +51,7 @@ async function updateDayExercise(id: string, changes: Partial<Pick<DayExerciseRe
 function buildModeChange(item: DayExerciseRecord, repMode: DayExerciseRecord['repMode']) {
   const changes: Partial<DayExerciseRecord> = { repMode };
   if (repMode === 'fixed' || repMode === 'duration-fixed') changes.targetRepsMax = item.targetRepsMin;
+  if (repMode === 'record' && isDurationMode(item.repMode)) { changes.weightStep = 1; changes.targetRepsMin = 10; changes.targetRepsMax = 10; }
   if (isDurationMode(repMode)) { changes.currentWeight = 0; changes.weightStep = item.weightStep > 0 ? item.weightStep : 1; changes.targetRepsMin = item.targetRepsMin > 0 ? item.targetRepsMin : 10; changes.targetRepsMax = repMode === 'duration-fixed' ? changes.targetRepsMin : Math.max(item.targetRepsMax, changes.targetRepsMin); }
   return changes;
 }
@@ -117,15 +118,23 @@ function ExerciseRow({ item, index, itemCount, expanded, onMove, onToggle }: { i
 function TargetEditor({ item }: { item: DayExerciseView }) {
   return <div className="field-grid">
     <NumberField label="Seeriate arv" value={item.targetSets} onChange={(value) => void updateDayExercise(item.id, { targetSets: value })} />
-    <NumberField label="Õnnestumisi enne tõusu" value={item.successesRequired} min={1} onChange={(value) => void updateDayExercise(item.id, { successesRequired: Math.max(1, value) })} />
-    <label>Sihi tüüp<select value={item.repMode} onChange={(event) => void updateDayExercise(item.id, buildModeChange(item, event.target.value as DayExerciseRecord['repMode']))}><option value="range">Kordused vahemik</option><option value="fixed">Kordused fikseeritud</option><option value="duration-range">Kestus vahemik</option><option value="duration-fixed">Kestus fikseeritud</option></select></label>
-    {item.repMode === 'fixed' || item.repMode === 'duration-fixed' ? <NumberField label={item.repMode === 'fixed' ? 'Kordused' : 'Kestus (min)'} value={item.targetRepsMin} onChange={(value) => void updateDayExercise(item.id, { targetRepsMin: value, targetRepsMax: value })} /> : <><NumberField label={item.repMode === 'range' ? 'Min kordused' : 'Min kestus (min)'} value={item.targetRepsMin} onChange={(value) => void updateDayExercise(item.id, { targetRepsMin: value })} /><NumberField label={item.repMode === 'range' ? 'Max kordused' : 'Max kestus (min)'} value={item.targetRepsMax} onChange={(value) => void updateDayExercise(item.id, { targetRepsMax: value })} /></>}
-    {isDurationMode(item.repMode) ? <NumberField label="Kestuse samm (min)" value={item.weightStep} onChange={(value) => void updateDayExercise(item.id, { weightStep: value })} /> : <><NumberField label="Raskus (kg)" value={item.currentWeight} onChange={(value) => void updateDayExercise(item.id, { currentWeight: value })} /><NumberField label="Raskuse samm (kg)" value={item.weightStep} onChange={(value) => void updateDayExercise(item.id, { weightStep: value })} /></>}
+    {item.repMode !== 'record' ? <NumberField label="Õnnestumisi enne tõusu" value={item.successesRequired} min={1} onChange={(value) => void updateDayExercise(item.id, { successesRequired: Math.max(1, value) })} /> : null}
+    <label>Sihi tüüp<select value={item.repMode} onChange={(event) => void updateDayExercise(item.id, buildModeChange(item, event.target.value as DayExerciseRecord['repMode']))}><option value="range">Kordused vahemik</option><option value="fixed">Kordused fikseeritud</option><option value="duration-range">Kestus vahemik</option><option value="duration-fixed">Kestus fikseeritud</option><option value="record">Rekord (max kordused)</option></select></label>
+    {item.repMode === 'record' ? <p className="muted note-copy">Sihti pole: igas seerias teed nii palju kordusi, kui jaksad, ja treeningus näed senist rekordit.</p> : item.repMode === 'fixed' || item.repMode === 'duration-fixed' ? <NumberField label={item.repMode === 'fixed' ? 'Kordused' : 'Kestus (min)'} value={item.targetRepsMin} onChange={(value) => void updateDayExercise(item.id, { targetRepsMin: value, targetRepsMax: value })} /> : <><NumberField label={item.repMode === 'range' ? 'Min kordused' : 'Min kestus (min)'} value={item.targetRepsMin} onChange={(value) => void updateDayExercise(item.id, { targetRepsMin: value })} /><NumberField label={item.repMode === 'range' ? 'Max kordused' : 'Max kestus (min)'} value={item.targetRepsMax} onChange={(value) => void updateDayExercise(item.id, { targetRepsMax: value })} /></>}
+    {isDurationMode(item.repMode) ? <NumberField label="Kestuse samm (min)" value={item.weightStep} onChange={(value) => void updateDayExercise(item.id, { weightStep: value })} /> : <><NumberField label="Raskus (kg)" min={0} value={item.currentWeight} onChange={(value) => void updateDayExercise(item.id, { currentWeight: value })} /><NumberField label="Raskuse samm (kg)" min={0} value={item.weightStep} onChange={(value) => void updateDayExercise(item.id, { weightStep: value })} /></>}
   </div>;
 }
 
-function NumberField({ label, value, min, onChange }: { label: string; value: number; min?: number; onChange: (value: number) => void }) {
+function NumberField({ label, value, min = 1, onChange }: { label: string; value: number; min?: number; onChange: (value: number) => void }) {
   const [draftValue, setDraftValue] = useState(String(value));
   useEffect(() => { setDraftValue(String(value)); }, [value]);
-  return <label>{label}<input type="number" inputMode={label.includes('Raskus') ? 'decimal' : 'numeric'} value={draftValue} min={min} onChange={(event) => { setDraftValue(event.target.value); if (event.target.value) onChange(Number(event.target.value)); }} /></label>;
+  const parsed = Number(draftValue);
+  const invalid = draftValue.trim() === '' || !Number.isFinite(parsed) || parsed < min;
+  return <label>{label}<input type="number" inputMode={label.includes('Raskus') ? 'decimal' : 'numeric'} value={draftValue} min={min} aria-invalid={invalid || undefined} onChange={(event) => {
+    const nextValue = event.target.value;
+    setDraftValue(nextValue);
+    const nextNumber = Number(nextValue);
+    // Never persist an empty, non-numeric or below-minimum value (e.g. -6 sets).
+    if (nextValue.trim() !== '' && Number.isFinite(nextNumber) && nextNumber >= min) onChange(nextNumber);
+  }} onBlur={() => { if (invalid) setDraftValue(String(value)); }} />{invalid ? <span className="form-error" role="alert">{`Väärtus peab olema vähemalt ${min}.`}</span> : null}</label>;
 }

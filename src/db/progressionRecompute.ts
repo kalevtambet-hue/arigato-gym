@@ -55,6 +55,11 @@ export async function correctHistoricalSetResult(
       throw new Error(`Progression owner ${owner.id} has no completed history.`);
     }
 
+    if (recomputed.decision.reason === 'record') {
+      // Record exercises have no target to recompute; a corrected set only changes the derived record.
+      return;
+    }
+
     const { nextTarget } = recomputed.decision;
     await db.dayExercises.update(owner.id, {
       targetRepsMin: nextTarget.targetRepsMin,

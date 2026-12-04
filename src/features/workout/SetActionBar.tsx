@@ -2,9 +2,11 @@ type SetActionBarProps = {
   onFailed: () => void;
   onSuccess: (completedReps?: number) => void;
   successReps?: number[];
+  /** Record exercises have no target to miss, so they only offer "Tehtud". */
+  allowFailure?: boolean;
 };
 
-export function SetActionBar({ onFailed, onSuccess, successReps }: SetActionBarProps) {
+export function SetActionBar({ onFailed, onSuccess, successReps, allowFailure = true }: SetActionBarProps) {
   const hasRepChoices = (successReps?.length ?? 0) > 0;
 
   return (
@@ -20,9 +22,11 @@ export function SetActionBar({ onFailed, onSuccess, successReps }: SetActionBarP
             </button>
           ))
         : null}
-      <button type="button" className="warning-button" onClick={onFailed}>
-        Ei tulnud täis
-      </button>
+      {allowFailure ? (
+        <button type="button" className="warning-button" onClick={onFailed}>
+          Ei tulnud täis
+        </button>
+      ) : null}
       {!hasRepChoices ? (
         <button type="button" className="success-button" onClick={() => onSuccess()}>
           Tehtud

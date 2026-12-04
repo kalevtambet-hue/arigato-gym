@@ -84,13 +84,15 @@ Uus harjutus lisatakse päeva sihiga `3 x 10-15 x 40 kg`, raskuse sammuga 5 kg. 
 | --- | --- |
 | `Seeriate arv` | Mitu seeriat teed. |
 | `Õnnestumisi enne tõusu` | Mitu järjestikust õnnestunud treeningut on vaja, enne kui siht tõuseb. |
-| `Sihi tüüp` | `Kordused vahemik`, `Kordused fikseeritud`, `Kestus vahemik` või `Kestus fikseeritud`. |
+| `Sihi tüüp` | `Kordused vahemik`, `Kordused fikseeritud`, `Kestus vahemik`, `Kestus fikseeritud` või `Rekord (max kordused)`. |
 | `Min kordused` / `Max kordused` | Korduste vahemik, näiteks 10–15. |
 | `Kordused` | Kindel korduste arv. |
 | `Raskus (kg)` | Järgmise treeningu raskus. |
 | `Raskuse samm (kg)` | Kui palju raskus tõuseb ja kui palju muutub raskus treeningu ajal `−`/`+` nupuga. |
 | `Kestus (min)`, `Min kestus (min)`, `Max kestus (min)` | Kestusel põhineva harjutuse siht minutites. |
 | `Kestuse samm (min)` | Kui palju kestussiht tõuseb. |
+
+`Rekord (max kordused)` on harjutus ilma sihita: igas seerias teed nii palju kordusi, kui jaksad (näiteks sangpomm 24 kg-ga: täna 34, järgmine kord 38). Selle tüübi juures on ainult `Seeriate arv`, `Raskus (kg)` ja `Raskuse samm (kg)`; siht ega raskus automaatselt ei tõuse.
 
 Iga päeva harjutus areneb eraldi. Kui sama harjutus on kahes päevas, on neil oma sihid ja oma progressioon.
 
@@ -99,7 +101,7 @@ Puhkeaega päeva lehel muuta ei saa. Uus harjutus saab puhkeaja seadest `Vaikimi
 ## Treeningu alustamine
 
 1. Ava leht `Treening`.
-2. Vali ülevalt päev. All näed selle päeva harjutusi ja sihte. Silt näitab sihi tüüpi: `Vahemik`, `Kindel`, `Kestuse vahemik` või `Kindel kestus`.
+2. Vali ülevalt päev. All näed selle päeva harjutusi ja sihte. Silt näitab sihi tüüpi: `Vahemik`, `Kindel`, `Kestuse vahemik`, `Kindel kestus` või `Rekord`. Rekordiharjutuse all on ka senine rekord, näiteks `Rekord: 34 kordust · 24 kg`.
 3. Vajuta `Alusta treeningut`.
 
 Treeningu ajal on navigatsiooniribal `Treening` juures roheline täpp. Võid vahepeal teistele lehtedele minna või rakenduse sulgeda: pooleli treening jääb alles ja jätkub samast kohast.
@@ -128,6 +130,15 @@ Kaardil on korduste arv ilma muutmisnuputa. Vajuta `Tehtud`, kui tegid kõik kor
 - Kestuse vahemiku puhul vali `−`/`+` nupuga minutid (vahemiku piires, vaikimisi ülemine piir) ja vajuta `Tehtud`.
 
 Kestusel põhineval harjutusel raskust pole.
+
+### Rekord
+
+Kaardil on `Senine rekord`: kõige rohkem kordusi ühes seerias sama raskusega varasematest lõpetatud (ka poolikutest) treeningutest. Kui selle raskusega rekordit veel pole, näed parimat tulemust mõne teise raskusega.
+
+1. Sisesta kordused väljale `Kordused` või muuda neid `−`/`+` nupuga. Vaikimisi on seal senine rekord.
+2. Vajuta `Tehtud`. Nuppu `Ei tulnud täis` rekordiharjutusel pole, sest sihti, mis jääks täitmata, ei ole.
+
+Kui seeria ületab senise rekordi, näed `Tänane parim: 38 kordust · uus rekord! 🏆` ja seeria real märki `🏆 rekord`. Treeningu lõpus näitab kokkuvõte, kas tuli uus rekord. Ajaloos tehtud parandus muudab rekordit kohe, sest rekordit ei salvestata eraldi, vaid see arvutatakse seeriatest.
 
 ### Ei tulnud täis
 

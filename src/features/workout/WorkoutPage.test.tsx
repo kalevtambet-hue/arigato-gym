@@ -174,6 +174,88 @@ describe('WorkoutPage', () => {
     });
   });
 
+  async function seedRecordExercise({ active }: { active: boolean }) {
+    const timestamp = nowIso();
+    const dayId = createId('day');
+    const exerciseId = createId('exercise');
+    const dayExerciseId = createId('day-exercise');
+    const pastSessionId = createId('session');
+    const pastSessionExerciseId = createId('session-exercise');
+    await db.workoutDays.add({ id: dayId, name: 'Rekordipäev', notes: '', sortOrder: 0, isArchived: false, createdAt: timestamp, updatedAt: timestamp });
+    await db.exercises.add({ id: exerciseId, name: 'Sangpomm', machineNumber: '', notes: '', createdAt: timestamp, updatedAt: timestamp });
+    await db.dayExercises.add({ id: dayExerciseId, workoutDayId: dayId, exerciseId, sortOrder: 0, targetSets: 2, successesRequired: 1, repMode: 'record', targetRepsMin: 10, targetRepsMax: 10, currentWeight: 24, weightStep: 4, restSeconds: 0, createdAt: timestamp, updatedAt: timestamp });
+    await db.sessions.add({ id: pastSessionId, workoutDayId: dayId, performedAt: '2026-11-01T10:00:00.000Z', status: 'completed', createdAt: timestamp, updatedAt: timestamp });
+    await db.sessionExercises.add({ id: pastSessionExerciseId, workoutSessionId: pastSessionId, dayExerciseId, exerciseId, exerciseName: 'Sangpomm', machineNumber: '', targetSets: 2, successesRequired: 1, repMode: 'record', targetRepsMin: 10, targetRepsMax: 10, currentWeight: 24, weightStep: 4, orderIndex: 0 });
+    await db.setResults.bulkAdd([
+      { id: `${pastSessionExerciseId}-1`, workoutSessionExerciseId: pastSessionExerciseId, setNumber: 1, status: 'success', completedReps: 30, usedWeight: 24 },
+      { id: `${pastSessionExerciseId}-2`, workoutSessionExerciseId: pastSessionExerciseId, setNumber: 2, status: 'success', completedReps: 34, usedWeight: 24 },
+    ]);
+
+    let sessionExerciseId: string | null = null;
+    if (active) {
+      const sessionId = createId('session');
+      sessionExerciseId = createId('session-exercise');
+      await db.sessions.add({ id: sessionId, workoutDayId: dayId, performedAt: timestamp, status: 'active', createdAt: timestamp, updatedAt: timestamp });
+      await db.sessionExercises.add({ id: sessionExerciseId, workoutSessionId: sessionId, dayExerciseId, exerciseId, exerciseName: 'Sangpomm', machineNumber: '', targetSets: 2, successesRequired: 1, repMode: 'record', targetRepsMin: 10, targetRepsMax: 10, currentWeight: 24, weightStep: 4, orderIndex: 0 });
+    }
+
+    return { sessionExerciseId };
+  }
+
+  it('shows the previous record before a record exercise and in the day preview', async () => {
+    await seedRecordExercise({ active: false });
+
+    render(<WorkoutPage />);
+
+    const preview = (await screen.findByText('Sangpomm')).closest('li') as HTMLElement;
+    expect(within(preview).getByText('Rekord', { selector: '.target-type-badge' })).toBeInTheDocument();
+    expect(within(preview).getByText('2 x max kordused · 24 kg')).toBeInTheDocument();
+    expect(await within(preview).findByText('Rekord: 34 kordust · 24 kg')).toBeInTheDocument();
+  });
+
+  it('logs free repetitions for a record exercise and celebrates a new record', async () => {
+    const { sessionExerciseId } = await seedRecordExercise({ active: true });
+    const user = userEvent.setup();
+    render(<WorkoutPage />);
+
+    const panel = await screen.findByTestId('rep-record-panel');
+    expect(await within(panel).findByText('34 kordust · 24 kg')).toBeInTheDocument();
+    const actionBar = screen.getByTestId('sticky-action-bar');
+    expect(within(actionBar).queryByRole('button', { name: 'Ei tulnud täis' })).not.toBeInTheDocument();
+
+    const repsInput = screen.getByRole('spinbutton', { name: 'Kordused' });
+    await waitFor(() => expect(repsInput).toHaveValue(34));
+    await user.clear(repsInput);
+    await user.type(repsInput, '38');
+    await user.click(within(actionBar).getByRole('button', { name: 'Tehtud' }));
+
+    await waitFor(async () => {
+      const result = await db.setResults.where('workoutSessionExerciseId').equals(sessionExerciseId!).first();
+      expect(result).toMatchObject({ status: 'success', completedReps: 38, usedWeight: 24 });
+    });
+    expect(await within(panel).findByText(/Tänane parim: 38 kordust · uus rekord!/)).toBeInTheDocument();
+    expect(screen.getByTestId('set-dot-1')).toHaveTextContent('Seeria 1 · 38 kordust · ✓ tehtud · 🏆 rekord');
+    expect(screen.getByTestId('set-dot-2')).toHaveTextContent('Seeria 2 · sinu kord');
+  });
+
+  it('keeps the record target unchanged when a record workout is finished', async () => {
+    const { sessionExerciseId } = await seedRecordExercise({ active: true });
+    await db.setResults.bulkAdd([
+      { id: `${sessionExerciseId}-1`, workoutSessionExerciseId: sessionExerciseId!, setNumber: 1, status: 'success', completedReps: 36, usedWeight: 24 },
+      { id: `${sessionExerciseId}-2`, workoutSessionExerciseId: sessionExerciseId!, setNumber: 2, status: 'success', completedReps: 31, usedWeight: 24 },
+    ]);
+    const user = userEvent.setup();
+    render(<WorkoutPage />);
+
+    expect(await screen.findByText('Tehtud 1 / 1')).toBeInTheDocument();
+    await user.click(await screen.findByRole('button', { name: 'Lõpeta treening' }));
+
+    expect(await screen.findByText(/Tänane parim seeria: 36 kordust\. Uus rekord: 36 kordust!/)).toBeInTheDocument();
+    const dayExercise = (await db.dayExercises.toArray())[0];
+    expect(dayExercise).toMatchObject({ repMode: 'record', targetRepsMin: 10, currentWeight: 24 });
+    expect(await db.exerciseEvents.count()).toBe(0);
+  });
+
   it('moves to the next exercise after each set for a circuit workout', async () => {
     const timestamp = nowIso();
     const dayId = createId('day');

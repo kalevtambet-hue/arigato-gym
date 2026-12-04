@@ -18,6 +18,7 @@ function parseRepMode(value: unknown) {
     case 'fixed':
     case 'duration-fixed':
     case 'duration-range':
+    case 'record':
       return value;
     default:
       return 'range';
