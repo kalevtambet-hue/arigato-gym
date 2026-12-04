@@ -254,7 +254,7 @@ Plokk on nähtav, kuni oled lehel `Treening`. Kui lahkud lehelt või laadid sell
 
 ### Lõpeta enne tähtaega
 
-Kui oled vähemalt ühe seeria salvestanud, on aktiivse harjutuse kaardil nupp `Lõpeta treening`. See küsib kinnitust ja lõpetab treeningu kohe:
+Kui oled vähemalt ühe seeria salvestanud, on lehe lõpus (pärast tulevaid harjutusi) eraldi plokk `Lõpeta varem` nupuga `Lõpeta treening`. See on teistest nuppudest eemal, et seda kogemata ei vajutaks. See küsib kinnitust ja lõpetab treeningu kohe:
 
 - kõik tehtud seeriad jäävad ajalukku;
 - lõpuni tehtud harjutustele arvutatakse järgmine siht tavapäraselt;

@@ -1656,23 +1656,6 @@ export function WorkoutPage() {
                 </ul>
               </div>
             ) : null}
-            {(setResults?.length ?? 0) > 0 ? (
-              <button
-                type="button"
-                className="secondary-button"
-                onClick={async () => {
-                  if (
-                    window.confirm(
-                      'Lõpetada treening praegu? Tehtud seeriad jäävad ajalukku ja lõpuni tehtud harjutused lähevad progressiooni. Tegemata harjutuste siht ei muutu.',
-                    )
-                  ) {
-                    await finishWorkout();
-                  }
-                }}
-              >
-                Lõpeta treening
-              </button>
-            ) : null}
             <button
               type="button"
               className="ghost-button"
@@ -1750,6 +1733,29 @@ export function WorkoutPage() {
                   </li>
                 ))}
               </ul>
+              </div>
+            ) : null}
+            {(setResults?.length ?? 0) > 0 ? (
+              <div className="panel finish-early-panel compact-panel">
+                <p className="eyebrow">Lõpeta varem</p>
+                <p className="muted">
+                  Tehtud seeriad jäävad ajalukku ja lõpuni tehtud harjutused lähevad progressiooni.
+                </p>
+                <button
+                  type="button"
+                  className="secondary-button"
+                  onClick={async () => {
+                    if (
+                      window.confirm(
+                        'Lõpetada treening praegu? Tehtud seeriad jäävad ajalukku ja lõpuni tehtud harjutused lähevad progressiooni. Tegemata harjutuste siht ei muutu.',
+                      )
+                    ) {
+                      await finishWorkout();
+                    }
+                  }}
+                >
+                  Lõpeta treening
+                </button>
               </div>
             ) : null}
           </aside>
