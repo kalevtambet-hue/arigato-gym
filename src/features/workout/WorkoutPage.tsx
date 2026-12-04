@@ -207,20 +207,26 @@ function buildHistoricalAttempts(
       const rightSession = completedSessionsById.get(right.workoutSessionId);
       return (leftSession?.performedAt ?? '').localeCompare(rightSession?.performedAt ?? '');
     })
-    .map((entry) => {
+    .flatMap((entry) => {
       const evidence = qualifyingSetEvidence(
         progressionTargetFor(entry),
         historicalResultsByExercise.get(entry.id) ?? [],
       );
 
-      return {
+      // An exercise left unfinished in a workout that was ended early is neutral: it neither counts as a
+      // success nor breaks the streak of consecutive successes.
+      if (!evidence.complete) {
+        return [];
+      }
+
+      return [{
         matchedTarget:
           entry.repMode === item.repMode &&
           entry.targetRepsMin === item.targetRepsMin &&
           entry.targetRepsMax === item.targetRepsMax &&
           entry.currentWeight === item.currentWeight,
         success: evidence.successful && evidence.load.source !== 'mixed-actual-loads',
-      };
+      }];
     });
 }
 
@@ -497,6 +503,10 @@ async function completeWorkout(
         historicalSessionExercises,
         historicalResultsByExercise,
       );
+      if (decision.reason === 'incomplete') {
+        // Unfinished exercise in a workout ended early: keep the target as it was.
+        continue;
+      }
       const nextTarget = decision.nextTarget;
 
       await addExerciseChangeEvent({
@@ -828,6 +838,72 @@ export function WorkoutPage() {
       ? 'completed'
       : 'partial';
   }, [sessionExercises, setResults]);
+
+  async function finishWorkout() {
+    if (!activeSession) {
+      return;
+    }
+
+    const completedSessions = await db.sessions.where('status').equals('completed').toArray();
+    const historicalSessionExercises = await db.sessionExercises.toArray();
+    const historicalSetResults = await db.setResults.toArray();
+    const currentResultsByExercise = new Map<string, SetResultRecord[]>();
+    const historicalResultsByExercise = new Map<string, SetResultRecord[]>();
+
+    for (const result of setResults ?? []) {
+      const list = currentResultsByExercise.get(result.workoutSessionExerciseId) ?? [];
+      list.push(result);
+      currentResultsByExercise.set(result.workoutSessionExerciseId, list);
+    }
+
+    for (const result of historicalSetResults) {
+      const list = historicalResultsByExercise.get(result.workoutSessionExerciseId) ?? [];
+      list.push(result);
+      historicalResultsByExercise.set(result.workoutSessionExerciseId, list);
+    }
+
+    const nextSummary = (sessionExercises ?? []).map((item) => {
+      const decision = progressionDecisionFor(
+        item,
+        currentResultsByExercise.get(item.id) ?? [],
+        completedSessions,
+        historicalSessionExercises,
+        historicalResultsByExercise,
+      );
+
+      if (isRecordMode(item.repMode)) {
+        const previous = findRepRecord(
+          {
+            exerciseId: item.exerciseId ?? dayExerciseMap.get(item.dayExerciseId)?.exerciseId ?? '',
+            sessions: completedSessions.filter((entry) => entry.id !== activeSession.id),
+            sessionExercises: historicalSessionExercises,
+            setResults: historicalSetResults,
+          },
+          item.currentWeight,
+        ).atWeight;
+        const todayBest = Math.max(0, ...decision.actual.metricValues);
+        const recordNote = isNewRepRecord(todayBest, previous)
+          ? ` Uus rekord: ${todayBest} kordust! 🏆`
+          : previous
+            ? ` Rekord jääb: ${formatRepRecord(previous)}.`
+            : '';
+        return {
+          id: item.id,
+          name: item.exerciseName,
+          decision: { ...decision, explanation: `${decision.explanation}${recordNote}` },
+        };
+      }
+
+      return {
+        id: item.id,
+        name: item.exerciseName,
+        decision,
+      };
+    });
+
+    setCompletedSummary(nextSummary);
+    await completeWorkout(activeSession, sessionExercises ?? [], setResults ?? []);
+  }
 
   const progress = useMemo(() => {
     const totalExercises = (sessionExercises ?? []).length;
@@ -1674,7 +1750,7 @@ export function WorkoutPage() {
                 if (!activeSession) {
                   return;
                 }
-                if (window.confirm('Katkestada käimasolev treening?')) {
+                if (window.confirm('Katkestada käimasolev treening? Tehtud seeriad jäävad ajalukku, aga progressiooni neid ei arvestata.')) {
                   await cancelWorkout(activeSession.id);
                 }
               }}
@@ -1746,6 +1822,29 @@ export function WorkoutPage() {
               </ul>
               </div>
             ) : null}
+            {(setResults?.length ?? 0) > 0 ? (
+              <div className="panel finish-early-panel compact-panel">
+                <p className="eyebrow">Lõpeta varem</p>
+                <p className="muted">
+                  Tehtud seeriad jäävad ajalukku ja lõpuni tehtud harjutused lähevad progressiooni.
+                </p>
+                <button
+                  type="button"
+                  className="secondary-button"
+                  onClick={async () => {
+                    if (
+                      window.confirm(
+                        'Lõpetada treening praegu? Tehtud seeriad jäävad ajalukku ja lõpuni tehtud harjutused lähevad progressiooni. Tegemata harjutuste siht ei muutu.',
+                      )
+                    ) {
+                      await finishWorkout();
+                    }
+                  }}
+                >
+                  Lõpeta treening
+                </button>
+              </div>
+            ) : null}
           </aside>
         </div>
       ) : null}
@@ -1800,65 +1899,7 @@ export function WorkoutPage() {
                 return;
               }
 
-              const completedSessions = await db.sessions.where('status').equals('completed').toArray();
-              const historicalSessionExercises = await db.sessionExercises.toArray();
-              const historicalSetResults = await db.setResults.toArray();
-              const currentResultsByExercise = new Map<string, SetResultRecord[]>();
-              const historicalResultsByExercise = new Map<string, SetResultRecord[]>();
-
-              for (const result of setResults ?? []) {
-                const list = currentResultsByExercise.get(result.workoutSessionExerciseId) ?? [];
-                list.push(result);
-                currentResultsByExercise.set(result.workoutSessionExerciseId, list);
-              }
-
-              for (const result of historicalSetResults) {
-                const list = historicalResultsByExercise.get(result.workoutSessionExerciseId) ?? [];
-                list.push(result);
-                historicalResultsByExercise.set(result.workoutSessionExerciseId, list);
-              }
-
-              const nextSummary = (sessionExercises ?? []).map((item) => {
-                const decision = progressionDecisionFor(
-                  item,
-                  currentResultsByExercise.get(item.id) ?? [],
-                  completedSessions,
-                  historicalSessionExercises,
-                  historicalResultsByExercise,
-                );
-
-                if (isRecordMode(item.repMode)) {
-                  const previous = findRepRecord(
-                    {
-                      exerciseId: item.exerciseId ?? dayExerciseMap.get(item.dayExerciseId)?.exerciseId ?? '',
-                      sessions: completedSessions.filter((entry) => entry.id !== activeSession.id),
-                      sessionExercises: historicalSessionExercises,
-                      setResults: historicalSetResults,
-                    },
-                    item.currentWeight,
-                  ).atWeight;
-                  const todayBest = Math.max(0, ...decision.actual.metricValues);
-                  const recordNote = isNewRepRecord(todayBest, previous)
-                    ? ` Uus rekord: ${todayBest} kordust! 🏆`
-                    : previous
-                      ? ` Rekord jääb: ${formatRepRecord(previous)}.`
-                      : '';
-                  return {
-                    id: item.id,
-                    name: item.exerciseName,
-                    decision: { ...decision, explanation: `${decision.explanation}${recordNote}` },
-                  };
-                }
-
-                return {
-                  id: item.id,
-                  name: item.exerciseName,
-                  decision,
-                };
-              });
-
-              setCompletedSummary(nextSummary);
-              await completeWorkout(activeSession, sessionExercises ?? [], setResults ?? []);
+              await finishWorkout();
             }}
           >
             Lõpeta treening

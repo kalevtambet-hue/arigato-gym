@@ -1931,6 +1931,92 @@ describe('WorkoutPage', () => {
     });
   });
 
+  it('ends a workout early, keeping saved sets and progressing only fully completed exercises', async () => {
+    const timestamp = nowIso();
+    const dayId = createId('day');
+    const sessionId = createId('session');
+    const doneDayExerciseId = createId('day-exercise');
+    const skippedDayExerciseId = createId('day-exercise');
+    const doneSessionExerciseId = createId('session-exercise');
+    const skippedSessionExerciseId = createId('session-exercise');
+
+    await db.workoutDays.add({ id: dayId, name: 'Päev 1', notes: '', sortOrder: 0, isArchived: false, createdAt: timestamp, updatedAt: timestamp });
+    await db.dayExercises.bulkAdd([
+      {
+        id: doneDayExerciseId, workoutDayId: dayId, exerciseId: createId('exercise'), sortOrder: 0, targetSets: 3, successesRequired: 1,
+        repMode: 'range', targetRepsMin: 10, targetRepsMax: 15, currentWeight: 60, weightStep: 5, restSeconds: 90, createdAt: timestamp, updatedAt: timestamp,
+      },
+      {
+        id: skippedDayExerciseId, workoutDayId: dayId, exerciseId: createId('exercise'), sortOrder: 1, targetSets: 3, successesRequired: 1,
+        repMode: 'range', targetRepsMin: 10, targetRepsMax: 15, currentWeight: 40, weightStep: 5, restSeconds: 90, createdAt: timestamp, updatedAt: timestamp,
+      },
+    ]);
+    await db.sessions.add({ id: sessionId, workoutDayId: dayId, performedAt: timestamp, status: 'active', createdAt: timestamp, updatedAt: timestamp });
+    await db.sessionExercises.bulkAdd([
+      {
+        id: doneSessionExerciseId, workoutSessionId: sessionId, dayExerciseId: doneDayExerciseId, exerciseName: 'Chest Press', machineNumber: '12',
+        targetSets: 3, successesRequired: 1, repMode: 'range', targetRepsMin: 10, targetRepsMax: 15, currentWeight: 60, weightStep: 5, orderIndex: 0,
+      },
+      {
+        id: skippedSessionExerciseId, workoutSessionId: sessionId, dayExerciseId: skippedDayExerciseId, exerciseName: 'Leg Press', machineNumber: '3',
+        targetSets: 3, successesRequired: 1, repMode: 'range', targetRepsMin: 10, targetRepsMax: 15, currentWeight: 40, weightStep: 5, orderIndex: 1,
+      },
+    ]);
+    await db.setResults.bulkAdd([1, 2, 3].map((setNumber) => ({
+      id: `${doneSessionExerciseId}-${setNumber}`,
+      workoutSessionExerciseId: doneSessionExerciseId,
+      setNumber,
+      status: 'success' as const,
+      completedReps: 15,
+      usedWeight: 60,
+    })));
+    await db.setResults.add({
+      id: `${skippedSessionExerciseId}-1`,
+      workoutSessionExerciseId: skippedSessionExerciseId,
+      setNumber: 1,
+      status: 'success',
+      completedReps: 15,
+      usedWeight: 40,
+    });
+
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
+    render(<WorkoutPage />);
+    const user = userEvent.setup();
+
+    expect(await screen.findByText('Tehtud 1 / 2')).toBeInTheDocument();
+    await user.click(await screen.findByRole('button', { name: 'Lõpeta treening' }));
+
+    expect(confirm).toHaveBeenCalledWith(expect.stringContaining('Tehtud seeriad jäävad ajalukku'));
+    expect(await screen.findByText('Järgmine siht')).toBeInTheDocument();
+    await waitFor(async () => {
+      expect(await db.sessions.get(sessionId)).toMatchObject({ status: 'completed' });
+      expect(await db.setResults.count()).toBe(4);
+      expect((await db.dayExercises.get(doneDayExerciseId))?.currentWeight).toBe(65);
+    });
+    expect(await db.dayExercises.get(skippedDayExerciseId)).toMatchObject({ currentWeight: 40, targetRepsMin: 10, targetRepsMax: 15 });
+    expect(
+      (await db.exerciseEvents.toArray()).filter((event) => event.sessionExerciseId === skippedSessionExerciseId),
+    ).toHaveLength(0);
+  });
+
+  it('does not offer to end a workout early before any set is saved', async () => {
+    const timestamp = nowIso();
+    const dayId = createId('day');
+    const sessionId = createId('session');
+
+    await db.workoutDays.add({ id: dayId, name: 'Päev 1', notes: '', sortOrder: 0, isArchived: false, createdAt: timestamp, updatedAt: timestamp });
+    await db.sessions.add({ id: sessionId, workoutDayId: dayId, performedAt: timestamp, status: 'active', createdAt: timestamp, updatedAt: timestamp });
+    await db.sessionExercises.add({
+      id: createId('session-exercise'), workoutSessionId: sessionId, dayExerciseId: createId('day-exercise'), exerciseName: 'Chest Press', machineNumber: '12',
+      targetSets: 3, successesRequired: 1, repMode: 'range', targetRepsMin: 10, targetRepsMax: 15, currentWeight: 60, weightStep: 5, orderIndex: 0,
+    });
+
+    render(<WorkoutPage />);
+
+    expect(await screen.findByRole('button', { name: 'Katkesta treening' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Lõpeta treening' })).not.toBeInTheDocument();
+  });
+
   it('deletes an active workout with no saved sets', async () => {
     const timestamp = nowIso();
     const dayId = createId('day');
@@ -2026,6 +2112,7 @@ describe('WorkoutPage', () => {
     await user.click(await screen.findByRole('button', { name: '15' }));
     await user.click(await screen.findByRole('button', { name: '15' }));
     await user.click(await screen.findByRole('button', { name: '15' }));
+    await screen.findByText('Treening valmis');
     await user.click(await screen.findByRole('button', { name: 'Lõpeta treening' }));
 
     const nextTargetHeading = await screen.findByText('Järgmine siht');
@@ -2161,6 +2248,7 @@ describe('WorkoutPage', () => {
     await user.click(await screen.findByRole('button', { name: '15' }));
     await user.click(await screen.findByRole('button', { name: '15' }));
     await user.click(await screen.findByRole('button', { name: '15' }));
+    await screen.findByText('Treening valmis');
     await user.click(await screen.findByRole('button', { name: 'Lõpeta treening' }));
 
     expect(await screen.findByText('Järgmine siht')).toBeInTheDocument();
@@ -2383,6 +2471,7 @@ describe('WorkoutPage', () => {
     await user.click(await screen.findByRole('button', { name: '15' }));
     await user.click(await screen.findByRole('button', { name: '15' }));
     await user.click(await screen.findByRole('button', { name: '15' }));
+    await screen.findByText('Treening valmis');
     await user.click(await screen.findByRole('button', { name: 'Lõpeta treening' }));
 
     const nextTargetHeading = await screen.findByText('Järgmine siht');
@@ -2521,6 +2610,7 @@ describe('WorkoutPage', () => {
     await user.click(await screen.findByRole('button', { name: '15' }));
     await user.click(await screen.findByRole('button', { name: '15' }));
     await user.click(await screen.findByRole('button', { name: '15' }));
+    await screen.findByText('Treening valmis');
     await user.click(await screen.findByRole('button', { name: 'Lõpeta treening' }));
 
     expect(await screen.findByText('Järgmine siht')).toBeInTheDocument();
@@ -2562,6 +2652,7 @@ describe('WorkoutPage', () => {
     await user.click(await screen.findByRole('button', { name: '15' }));
 
     await db.setResults.where('workoutSessionExerciseId').equals(sessionExerciseId).modify({ usedWeight: 45 });
+    await screen.findByText('Treening valmis');
     await user.click(await screen.findByRole('button', { name: 'Lõpeta treening' }));
 
     expect(await screen.findByText('Järgmine siht')).toBeInTheDocument();
@@ -2602,6 +2693,7 @@ describe('WorkoutPage', () => {
     await user.click(await screen.findByRole('button', { name: '15' }));
     const activeResults = await db.setResults.where('workoutSessionExerciseId').equals(sessionExerciseId).sortBy('setNumber');
     await db.setResults.update(activeResults[2].id, { usedWeight: 45 });
+    await screen.findByText('Treening valmis');
     await user.click(await screen.findByRole('button', { name: 'Lõpeta treening' }));
 
     expect(await screen.findByText('Järgmine siht')).toBeInTheDocument();
@@ -2659,6 +2751,7 @@ describe('WorkoutPage', () => {
     await user.click(await screen.findByRole('button', { name: '15' }));
     await user.click(await screen.findByRole('button', { name: '15' }));
     await user.click(await screen.findByRole('button', { name: '15' }));
+    await screen.findByText('Treening valmis');
     await user.click(await screen.findByRole('button', { name: 'Lõpeta treening' }));
 
     const nextTargetHeading = await screen.findByText('Järgmine siht');

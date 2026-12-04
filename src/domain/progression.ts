@@ -227,6 +227,9 @@ export function recomputeProgressionFromHistory(input: {
 }): RecomputedProgression | null {
   const entries = input.entries
     .filter((entry) => entry.session.status === 'completed' && entry.sessionExercise.dayExerciseId === input.dayExerciseId)
+    // An exercise left unfinished in a workout that was ended early is neutral: it neither counts as a
+    // success nor breaks the streak of consecutive successes.
+    .filter((entry) => qualifyingSetEvidence(targetFromSessionExercise(entry.sessionExercise), entry.results).complete)
     .toSorted((left, right) => {
       const performedAt = left.session.performedAt.localeCompare(right.session.performedAt);
       return performedAt === 0 ? left.session.id.localeCompare(right.session.id) : performedAt;
@@ -274,7 +277,7 @@ function explanationFor(reason: ProgressionReason, actual: ProgressionDecision['
     case 'advanced': return `Kõik planeeritud seeriad täitsid sihi; järgmine siht tõuseb.${loadNote}`;
     case 'success': return `Õnnestumine on kirjas, kuid enne tõusu on vaja veel järjestikust õnnestumist.${loadNote}`;
     case 'failed': return `Vähemalt üks planeeritud seeria ei täitnud sihti.${loadNote}`;
-    case 'incomplete': return `Kõik planeeritud seeriad ei ole veel kirjas.${loadNote}`;
+    case 'incomplete': return `Kõik planeeritud seeriad ei ole kirjas, seega siht ei muutu.${loadNote}`;
     case 'ceiling': return `Seatud kaalulagi ei luba järgmist tõusu.${loadNote}`;
     case 'mixed-actual-loads': return `Mitme tegeliku tööraskuse tõttu automaatset raskuse tõusu ei tehtud.${loadNote}`;
     case 'record': {
