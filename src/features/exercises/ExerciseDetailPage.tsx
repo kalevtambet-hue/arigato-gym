@@ -4,7 +4,9 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { db } from '../../db/appDb';
 import type { ExerciseRecord } from '../../db/types';
 import { findRepRecord, formatRepRecord } from '../../domain/repRecord';
+import { exerciseProgressionSeries } from '../../domain/strengthStats';
 import { formatTarget } from '../../domain/targetMode';
+import { ExerciseProgressChart } from '../stats/ExerciseProgressChart';
 import { ExerciseForm } from './ExerciseForm';
 
 function nowIso() { return new Date().toISOString(); }
@@ -38,12 +40,15 @@ export function ExerciseDetailPage() {
       ? setResults.filter((result) => result.workoutSessionExerciseId === latest.id)
       : [];
 
+    const progression = exerciseProgressionSeries({ sessions, sessionExercises, setResults, dayExercises }, exerciseId);
+
     const repRecord = plan?.repMode === 'record'
       ? findRepRecord({ exerciseId, sessions, sessionExercises, setResults }, plan.currentWeight)
       : null;
 
     return {
       plan,
+      progression,
       repRecord,
       latest,
       successfulSets: latestResults.filter((result) => result.status === 'success').length,
@@ -110,6 +115,7 @@ export function ExerciseDetailPage() {
         </article>
       </section>
     </div>
+    {summary ? <ExerciseProgressChart series={summary.progression} /> : null}
     <Link className="secondary-button detail-back-link" to="/harjutused">Tagasi harjutuste juurde</Link>
   </section>;
 }

@@ -21,6 +21,7 @@ import { decideProgression, qualifyingSetEvidence, type ProgressionDecision } fr
 import { countConsecutiveSuccesses } from '../../domain/consecutiveProgression';
 import { getNextWorkoutExercise } from '../../domain/nextWorkoutExercise';
 import { buildSessionExercises } from '../../domain/session';
+import { detectPersonalRecords, formatPersonalRecord } from '../../domain/strengthStats';
 import { findRepRecord, formatRepRecord, isNewRepRecord, type RepRecordInput, type RepRecordSummary } from '../../domain/repRecord';
 import { formatTarget, getSuccessValue, isDurationMode, isRecordMode } from '../../domain/targetMode';
 import { createId } from '../../lib/id';
@@ -683,6 +684,7 @@ export function WorkoutPage() {
       id: string;
       name: string;
       decision: ProgressionDecision;
+      records: string[];
     }>
   >([]);
   const [lastSavedSet, setLastSavedSet] = useState<{
@@ -862,6 +864,24 @@ export function WorkoutPage() {
       historicalResultsByExercise.set(result.workoutSessionExerciseId, list);
     }
 
+    const allSessions = await db.sessions.toArray();
+    const allDayExercises = await db.dayExercises.toArray();
+    const personalRecords = detectPersonalRecords(
+      {
+        sessions: allSessions,
+        sessionExercises: historicalSessionExercises,
+        setResults: historicalSetResults,
+        dayExercises: allDayExercises,
+      },
+      activeSession.id,
+    );
+    const recordsFor = (item: WorkoutSessionExerciseRecord) => {
+      const exerciseId = item.exerciseId ?? dayExerciseMap.get(item.dayExerciseId)?.exerciseId ?? null;
+      return personalRecords
+        .filter((record) => record.exerciseId === exerciseId)
+        .map((record) => `🏆 ${formatPersonalRecord(record)}`);
+    };
+
     const nextSummary = (sessionExercises ?? []).map((item) => {
       const decision = progressionDecisionFor(
         item,
@@ -891,6 +911,7 @@ export function WorkoutPage() {
           id: item.id,
           name: item.exerciseName,
           decision: { ...decision, explanation: `${decision.explanation}${recordNote}` },
+          records: recordsFor(item),
         };
       }
 
@@ -898,12 +919,15 @@ export function WorkoutPage() {
         id: item.id,
         name: item.exerciseName,
         decision,
+        records: recordsFor(item),
       };
     });
 
     setCompletedSummary(nextSummary);
     await completeWorkout(activeSession, sessionExercises ?? [], setResults ?? []);
   }
+
+  const summaryRecordCount = completedSummary.reduce((count, item) => count + item.records.length, 0);
 
   const progress = useMemo(() => {
     const totalExercises = (sessionExercises ?? []).length;
@@ -1160,6 +1184,13 @@ export function WorkoutPage() {
 
       {completedSummary.length > 0 ? (
         <div className="panel">
+          {summaryRecordCount > 0 ? (
+            <p className="record-banner" role="status">
+              {summaryRecordCount === 1
+                ? 'Uus rekord! 🏆 Sel treeningul tuli 1 isiklik rekord.'
+                : `Uus rekord! 🏆 Sel treeningul tuli ${summaryRecordCount} isiklikku rekordit.`}
+            </p>
+          ) : null}
           <h3>Järgmine siht</h3>
           <ul className="stack-list">
             {completedSummary.map((item) => (
@@ -1175,6 +1206,9 @@ export function WorkoutPage() {
                   )}
                 </span>
                 <p className="progression-copy">{item.decision.explanation}</p>
+                {item.records.map((record) => (
+                  <p key={record} className="record-copy">{record}</p>
+                ))}
               </li>
             ))}
           </ul>

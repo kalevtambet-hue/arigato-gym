@@ -2269,6 +2269,42 @@ describe('WorkoutPage', () => {
     });
   });
 
+  it('celebrates new weight and estimated 1RM records in the workout summary', async () => {
+    const timestamp = nowIso();
+    const yesterday = new Date(Date.now() - 86_400_000).toISOString();
+    const dayId = createId('day');
+    const exerciseId = createId('exercise');
+    const dayExerciseId = createId('day-exercise');
+    await db.workoutDays.add({ id: dayId, name: 'Päev 1', notes: '', sortOrder: 0, isArchived: false, createdAt: timestamp, updatedAt: timestamp });
+    await db.exercises.add({ id: exerciseId, name: 'Chest Press', machineNumber: '12', notes: '', createdAt: timestamp, updatedAt: timestamp });
+    await db.dayExercises.add({ id: dayExerciseId, workoutDayId: dayId, exerciseId, sortOrder: 0, targetSets: 3, successesRequired: 1, repMode: 'range', targetRepsMin: 8, targetRepsMax: 10, currentWeight: 65, weightStep: 5, restSeconds: 90, createdAt: timestamp, updatedAt: timestamp });
+    await db.sessions.bulkAdd([
+      { id: 'pr-previous', workoutDayId: dayId, performedAt: yesterday, status: 'completed', createdAt: yesterday, updatedAt: yesterday },
+      { id: 'pr-active', workoutDayId: dayId, performedAt: timestamp, status: 'active', createdAt: timestamp, updatedAt: timestamp },
+    ]);
+    const base = { dayExerciseId, exerciseId, exerciseName: 'Chest Press', machineNumber: '12', targetSets: 3, successesRequired: 1, repMode: 'range' as const, targetRepsMin: 8, targetRepsMax: 10, weightStep: 5, orderIndex: 0 };
+    await db.sessionExercises.bulkAdd([
+      { ...base, id: 'pr-previous-exercise', workoutSessionId: 'pr-previous', currentWeight: 60 },
+      { ...base, id: 'pr-active-exercise', workoutSessionId: 'pr-active', currentWeight: 65 },
+    ]);
+    await db.setResults.bulkAdd([1, 2, 3].map((setNumber) => ({
+      id: `pr-previous-${setNumber}`, workoutSessionExerciseId: 'pr-previous-exercise', setNumber, status: 'success' as const, completedReps: 10, usedWeight: 60,
+    })));
+
+    render(<WorkoutPage />);
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByRole('button', { name: '10' }));
+    await user.click(await screen.findByRole('button', { name: '10' }));
+    await user.click(await screen.findByRole('button', { name: '10' }));
+    await screen.findByText('Treening valmis');
+    await user.click(await screen.findByRole('button', { name: 'Lõpeta treening' }));
+
+    expect(await screen.findByText('Uus rekord! 🏆 Sel treeningul tuli 2 isiklikku rekordit.')).toBeInTheDocument();
+    expect(screen.getByText('🏆 Uus raskuse rekord: 65 kg × 10 (varem 60 kg)')).toBeInTheDocument();
+    expect(screen.getByText('🏆 Uus hinnanguline 1RM: 86,7 kg (65 kg × 10, varem 80 kg)')).toBeInTheDocument();
+  });
+
   it('stores the actual used weight for sets saved after a weight change', async () => {
     const timestamp = nowIso();
     const dayId = createId('day');

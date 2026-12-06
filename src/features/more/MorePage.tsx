@@ -2,6 +2,11 @@ import { Link } from 'react-router-dom';
 
 const destinations = [
   {
+    to: '/analuus',
+    title: 'Mahuanalüüs',
+    description: 'Tonnaaž nädalate, kuude ja harjutuste kaupa.',
+  },
+  {
     to: '/seaded',
     title: 'Seaded',
     description: 'Halda varundust, välimust ja rakenduse abi.',

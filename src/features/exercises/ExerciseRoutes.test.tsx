@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -9,9 +9,12 @@ const timestamp = '2026-08-02T12:00:00.000Z';
 
 describe('exercise routes', () => {
   beforeEach(async () => {
-    await db.transaction('rw', [db.exercises, db.dayExercises], async () => {
+    await db.transaction('rw', [db.exercises, db.dayExercises, db.sessions, db.sessionExercises, db.setResults], async () => {
       await db.dayExercises.clear();
       await db.exercises.clear();
+      await db.sessions.clear();
+      await db.sessionExercises.clear();
+      await db.setResults.clear();
     });
   });
 
@@ -79,6 +82,41 @@ describe('exercise routes', () => {
 
     expect(await screen.findByText('Viimane: 60 kg · 3/3 tehtud')).toBeInTheDocument();
     expect(screen.getByText('Järgmine siht: 3 × 10-15 x 65 kg')).toBeInTheDocument();
+  });
+
+  it('charts the estimated 1RM per workout and switches to other metrics', async () => {
+    await db.exercises.add({ id: 'bench', name: 'Bench Press', machineNumber: '', notes: '', createdAt: timestamp, updatedAt: timestamp });
+    const workouts = [
+      { id: 'bench-1', performedAt: '2026-11-02T10:00:00.000Z', weight: 60, reps: 10 },
+      { id: 'bench-2', performedAt: '2026-11-09T10:00:00.000Z', weight: 65, reps: 8 },
+    ];
+    for (const workout of workouts) {
+      await db.sessions.add({ id: workout.id, workoutDayId: 'day-1', performedAt: workout.performedAt, status: 'completed', createdAt: timestamp, updatedAt: timestamp });
+      await db.sessionExercises.add({
+        id: `${workout.id}-exercise`, workoutSessionId: workout.id, dayExerciseId: 'bench-plan', exerciseId: 'bench', exerciseName: 'Bench Press',
+        machineNumber: '', targetSets: 1, successesRequired: 1, repMode: 'fixed', targetRepsMin: 8, targetRepsMax: 8, currentWeight: workout.weight, weightStep: 2.5, orderIndex: 0,
+      });
+      await db.setResults.add({ id: `${workout.id}-set`, workoutSessionExerciseId: `${workout.id}-exercise`, setNumber: 1, status: 'success', completedReps: workout.reps, usedWeight: workout.weight });
+    }
+
+    render(<MemoryRouter initialEntries={['/harjutused/bench']}><App /></MemoryRouter>);
+    const user = userEvent.setup();
+
+    const chart = await screen.findByRole('region', { name: 'Progressioon' });
+    expect(within(chart).getByRole('img', { name: 'Hinnanguline 1RM treeningute kaupa' })).toBeInTheDocument();
+    expect(within(chart).getByText('Parim: 82,3 kg')).toBeInTheDocument();
+
+    await user.click(within(chart).getByRole('button', { name: 'Maht' }));
+    expect(within(chart).getByText('Parim: 600 kg')).toBeInTheDocument();
+    expect(within(chart).getByRole('cell', { name: '520 kg' })).toBeInTheDocument();
+  });
+
+  it('explains the empty progression chart before the first workout', async () => {
+    await db.exercises.add({ id: 'new', name: 'Row', machineNumber: '', notes: '', createdAt: timestamp, updatedAt: timestamp });
+
+    render(<MemoryRouter initialEntries={['/harjutused/new']}><App /></MemoryRouter>);
+
+    expect(await screen.findByText('Graafik tekib pärast esimest lõpetatud treeningut selle harjutusega.')).toBeInTheDocument();
   });
 
   it('handles an unknown exercise route safely', async () => {
