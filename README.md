@@ -1,6 +1,6 @@
 # Treeninguabiline
 
-Treeninguabiline on telefonis kasutamiseks mõeldud jõusaalipäevik. Valid päeva, alustad trenni, märgid iga seeria ühe puudutusega ja rakendus arvutab järgmise korra sihi.
+Treeninguabiline on telefonis kasutamiseks mõeldud jõusaalipäevik. Valid päeva, alustad trenni, märgid iga seeria ühe puudutusega ja rakendus arvutab järgmise korra sihi. Harjutuse lehel näed progressioonigraafikut, treeningu lõpus tuvastatakse uued isiklikud rekordid ja lehel `Mahuanalüüs` näed tonnaaži nädalate, kuude ja harjutuste kaupa.
 
 Rakendus töötab brauseris ja selle saab paigaldada telefoni avakuvale. Pärast esimest avamist töötab see ka ilma internetita.
 
@@ -24,7 +24,7 @@ Varundamine on sinu enda vastutus. Kui brauseri andmed kustutatakse, kaob ka tre
 4. Ava leht `Treening`, vali päev ja vajuta `Alusta treeningut`.
 5. Märgi iga seeria alumisel ribal. Kui kõik seeriad on kirjas, vajuta `Lõpeta treening`.
 
-Põhinavigatsioon on ekraani allservas: `Treening`, `Kavad`, `Harjutused`, `Ajalugu` ja `Veel`. Seaded leiad lehelt `Veel` → `Seaded`.
+Põhinavigatsioon on ekraani allservas: `Treening`, `Kavad`, `Harjutused`, `Ajalugu` ja `Veel`. Seaded leiad lehelt `Veel` → `Seaded` ja mahuanalüüsi lehelt `Veel` → `Mahuanalüüs`.
 
 ## Paigaldamine telefoni
 
@@ -59,6 +59,7 @@ Harjutusele vajutades avaneb harjutuse leht:
 
 - `Muuda harjutust` muudab nime, masina numbrit ja märkust.
 - `Vaata ajalugu` avab selle harjutuse ajaloo koos rekorditega.
+- `Progressioon` näitab graafikut, kus on üks punkt iga treeningu kohta (vt [Progressioonigraafik](#progressioonigraafik)).
 - `Kustuta harjutus` küsib kinnitust ja eemaldab harjutuse ka kõigist treeningpäevadest. Varasemad treeningud jäävad ajalukku alles.
 
 ### Treeningpäevad
@@ -137,6 +138,8 @@ Kaardil on `Senine rekord`: kõige rohkem kordusi ühes seerias sama raskusega v
 
 1. Sisesta kordused väljale `Kordused` või muuda neid `−`/`+` nupuga. Vaikimisi on seal senine rekord.
 2. Vajuta `Tehtud`. Nuppu `Ei tulnud täis` rekordiharjutusel pole, sest sihti, mis jääks täitmata, ei ole.
+
+See on korduste rekord. Raskuse ja hinnangulise 1RM-i rekordid tuvastatakse kõigil harjutustel eraldi (vt [Isiklikud rekordid](#isiklikud-rekordid)).
 
 Kui seeria ületab senise rekordi, näed `Tänane parim: 38 kordust · uus rekord! 🏆` ja seeria real märki `🏆 rekord`. Treeningu lõpus näitab kokkuvõte, kas tuli uus rekord. Ajaloos tehtud parandus muudab rekordit kohe, sest rekordit ei salvestata eraldi, vaid see arvutatakse seeriatest.
 
@@ -259,7 +262,10 @@ Kui kõik seeriad on kirjas, ilmub `Treening valmis`. Vajuta `Lõpeta treening`.
 Lehe `Treening` ülaossa ilmub plokk `Järgmine siht`. Iga harjutuse juures on:
 
 - järgmine siht, näiteks `3 x 10-15 x 45 kg`;
-- selgitus, näiteks „Kõik planeeritud seeriad täitsid sihi; järgmine siht tõuseb.“ või „Vähemalt üks planeeritud seeria ei täitnud sihti.“
+- selgitus, näiteks „Kõik planeeritud seeriad täitsid sihi; järgmine siht tõuseb.“ või „Vähemalt üks planeeritud seeria ei täitnud sihti.“;
+- uued isiklikud rekordid, näiteks `🏆 Uus raskuse rekord: 65 kg × 10 (varem 60 kg)`.
+
+Kui tuli vähemalt üks rekord, on ploki kohal bänner `Uus rekord! 🏆 Sel treeningul tuli 2 isiklikku rekordit.`
 
 Plokk on nähtav, kuni oled lehel `Treening`. Kui lahkud lehelt või laadid selle uuesti, plokk kaob. Järgmise sihi leiad siis lehelt `Harjutused` või päeva valikust lehel `Treening`.
 
@@ -269,7 +275,8 @@ Kui oled vähemalt ühe seeria salvestanud, on lehe lõpus (pärast tulevaid har
 
 - kõik tehtud seeriad jäävad ajalukku;
 - lõpuni tehtud harjutustele arvutatakse järgmine siht tavapäraselt;
-- pooleli jäänud või tegemata harjutuste siht ei muutu ja need ei katkesta järjestikuste õnnestumiste lugemist.
+- pooleli jäänud või tegemata harjutuste siht ei muutu ja need ei katkesta järjestikuste õnnestumiste lugemist;
+- kokkuvõte näitab ka uusi rekordeid, nagu tavalise lõpetamise puhul.
 
 ### Treening jäi poolikuks
 
@@ -310,7 +317,49 @@ Kordustega harjutuse kokkuvõte:
 
 Kestusel põhineva harjutuse puhul on esimese kahe rea asemel `Pikim kestus: … min`.
 
-Kokkuvõttes arvestatakse ainult õnnestunud seeriaid treeningutest, mis lõpetati nupuga `Lõpeta treening`.
+Kokkuvõttes arvestatakse ainult õnnestunud seeriaid treeningutest, mis lõpetati nupuga `Lõpeta treening`. Progressioonigraafik, isiklikud rekordid ja mahuanalüüs arvestavad laiemalt (vt [Mida arvestatakse](#mida-arvestatakse)), seega võivad numbrid veidi erineda.
+
+## Progressioon, rekordid ja maht
+
+### Progressioonigraafik
+
+Harjutuse lehel on paneel `Progressioon`. Iga punkt on üks treening. Vali ülevalt näitaja:
+
+- `Hinnanguline 1RM`: treeningu parima seeria hinnanguline ühe korduse maksimum;
+- `Raskus`: treeningu suurim raskus ühes seerias;
+- `Kordused`: treeningu parim seeria kordustes;
+- `Maht`: treeningu tonnaaž (kordused × raskus kõigis seeriates).
+
+Näidatakse ainult neid näitajaid, mille kohta on andmeid. Näiteks kehakaaluga harjutusel on ainult `Kordused`. Puuduta punkti, et näha selle väärtust ja kuupäeva graafiku kohal. `Parim` paremal üleval on valitud näitaja parim väärtus. `Näita tabelina` avab samad andmed tabelina.
+
+Graafik tekib pärast esimest lõpetatud treeningut selle harjutusega.
+
+### Isiklikud rekordid
+
+Treeningu lõpetamisel võrreldakse iga harjutuse tänaseid seeriaid kõigi varasemate treeningutega. Rekordeid on kaks:
+
+- **raskuse rekord**: tõstsid suuremat raskust kui kunagi varem;
+- **hinnangulise 1RM-i rekord**: mõne seeria hinnanguline 1RM on suurem kui kunagi varem. Nii saad rekordi ka siis, kui teed sama raskusega rohkem kordusi.
+
+Esimest korda tehtud harjutus rekordit ei saa, sest pole midagi ületada. Rekordid on näha treeningu lõpu kokkuvõttes (vt [Kõik seeriad tehtud](#kõik-seeriad-tehtud)).
+
+### Mahuanalüüs
+
+Ava `Veel` → `Mahuanalüüs`.
+
+- `Tonnaaž` näitab tulpdiagrammi viimase 8 nädala (`Nädal`) või 6 kuu (`Kuu`) kohta. Nädal algab esmaspäeval. Tühjad perioodid on nullid.
+- Vaikimisi on valitud jooksev periood. Puuduta tulpa, et näha selle perioodi summat, treeningute ja seeriate arvu.
+- `Harjutuste kaupa` näitab valitud perioodi harjutusi suurimast mahust väiksemani koos seeriate ja korduste arvuga. Harjutuse nimi avab harjutuse lehe.
+
+### Mida arvestatakse
+
+- Arvesse lähevad lõpetatud ja poolikuna lõpetatud treeningud. Aktiivne ja katkestatud treening ei lähe. Erand on treeningu enda lõpukokkuvõte, kus tänast treeningut võrreldakse varasematega.
+- Arvesse lähevad tööseeriad, kus on vähemalt üks kordus. Ka `Ei tulnud täis` seeria läheb arvesse, sest need kordused tehti päriselt ära.
+- Kestusel põhinevad harjutused ei lähe arvesse.
+- Raskus on seeria tegelik raskus.
+- **Hinnanguline 1RM** arvutatakse Epley valemiga: raskus × (1 + kordused / 30). Ühe korduse puhul on see raskus ise. Üle 12 korduse ja kehakaaluga (0 kg) seeriatele hinnangut ei anta, sest see oleks ebausaldusväärne.
+- **Maht** ehk tonnaaž on kordused × raskus. Kehakaaluga seeriad annavad 0 kg, aga nende seeriad ja kordused on harjutuste nimekirjas näha.
+- Midagi ei salvestata eraldi: kõik arvutatakse seeriatest. Ajaloos tehtud parandus muudab graafikuid ja rekordeid kohe.
 
 ## Lõpetatud seeriate muutmine
 
@@ -329,13 +378,14 @@ Muuta saab ainult treeninguid, mis lõpetati nupuga `Lõpeta treening`. Seeriaid
 Pärast salvestamist uuenevad automaatselt:
 
 - ajaloo olekud ja rekordite kokkuvõte;
+- progressioonigraafik ja mahuanalüüs;
 - selle päeva harjutuse järgmine siht, mis arvutatakse viimase lõpetatud treeningu põhjal uuesti.
 
 > Hoiatus: kui oled pärast viimast treeningut harjutuse sihti käsitsi muutnud, asendab ajaloo parandus selle sihi uuesti arvutatud sihiga. Kontrolli siht pärast parandust lehel `Kavad` üle.
 
 ## Seaded
 
-Lehel `Veel` → `Seaded` on:
+Lehel `Veel` on lingid `Mahuanalüüs` ja `Seaded`. Lehel `Seaded` on:
 
 - `Välimus`: `Süsteemi järgi`, `Hele` või `Tume`;
 - `Vaikimisi puhkeaeg (sek)`: puhkeaeg, mille saavad edaspidi päevadesse lisatud harjutused (vaikimisi 60). Olemasolevaid harjutusi see ei muuda;
@@ -391,7 +441,8 @@ Tee JSON-varundus vähemalt kord nädalas, enne telefoni vahetust ja enne brause
 ## Teadaolevad piirangud
 
 - Andmed on ainult ühes seadmes ja brauseris. Teise seadmesse saad need viia ainult JSON-varundusega.
-- Ploki `Järgmine siht` näed ainult kohe pärast treeningu lõpetamist.
+- Ploki `Järgmine siht` ja treeningu rekordeid näed ainult kohe pärast treeningu lõpetamist. Hiljem leiad parima tulemuse harjutuse lehe graafikult.
+- Kehakaaluga harjutustel pole hinnangulist 1RM-i ega tonnaaži, sest rakendus ei tea sinu kehakaalu.
 - `Võta tagasi` võtab tagasi ainult viimase seeria ja kaob, kui lahkud lehelt `Treening`.
 - Puhkeaja lõpust ei anta heli ega vibratsiooniga märku.
 - Raskuse `−`/`+` muudatus salvestub päeva sihiks kohe, ka siis, kui treening katkestatakse.

@@ -77,6 +77,16 @@ describe('SettingsPage', () => {
     expect(screen.getByText('Tõrkeotsing')).toBeInTheDocument();
   });
 
+  it('explains progression charts, personal records and volume analysis in Help', async () => {
+    const user = userEvent.setup();
+    render(<SettingsPage />);
+
+    await user.click(screen.getByText('Statistika ja rekordid'));
+
+    expect(screen.getByText(/Lehel Veel -> Mahuanalüüs näed tonnaaži/)).toBeVisible();
+    expect(screen.getByText(/Hinnanguline 1RM arvutatakse Epley valemiga/)).toBeVisible();
+  });
+
   it('explains local storage and successful data transfer in Help', () => {
     render(<SettingsPage />);
 
