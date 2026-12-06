@@ -97,19 +97,29 @@ export function SettingsPage() {
       ],
     },
     {
+      title: 'Statistika ja rekordid',
+      content: [
+        'Harjutuse lehel on progressioonigraafik: üks punkt treeningu kohta. Vali näitaja Hinnanguline 1RM, Raskus, Kordused või Maht ja puuduta punkti, et näha väärtust.',
+        'Treeningu lõpus tuvastatakse uued raskuse ja hinnangulise 1RM-i rekordid ning kokkuvõttes on märge Uus rekord! 🏆. Esimest korda tehtud harjutus rekordit ei saa.',
+        'Lehel Veel -> Mahuanalüüs näed tonnaaži (kordused × raskus) nädalate või kuude kaupa. Tulpa puudutades näed selle perioodi harjutusi.',
+        'Hinnanguline 1RM arvutatakse Epley valemiga. Üle 12 korduse ja kehakaaluga seeriatele hinnangut ei anta.',
+        'Arvesse lähevad lõpetatud ja poolikud treeningud ning tööseeriad, kus oli kordusi, ka Ei tulnud täis seeriad. Soojendused, ajapõhised harjutused ja katkestatud treeningud ei lähe.',
+      ],
+    },
+    {
       title: 'Varundus',
       content: [
         'Ekspordi varundus loob ühe täieliku JSON faili kogu andmestikust.',
         'Ekspordi CSV salvestab tabelid eraldi failidena arvutis vaatamiseks või muutmiseks.',
-        'Impordi varundus või Impordi CSV kirjutab telefoni lokaalsed andmed vastava failiga üle.',
+        'Impordi varundus kirjutab kõik telefoni lokaalsed andmed failiga üle. Impordi CSV asendab ainult valitud failidele vastavad tabelid.',
         'Õnnestunud impordi või ekspordi järel näitab rakendus kinnitust.',
       ],
     },
     {
       title: 'Tõrkeotsing',
       content: [
-        'Kui telefonis ei paista uus versioon, vaata Seaded lehelt buildi numbrit ja ava rakendus uuesti brauseris.',
-        'Versioon tähistab väljalaset ja buildinumber sulgudes konkreetset koodimuudatust.',
+        'Kui telefonis ei paista uus versioon, vaata Seaded lehel PWA all versiooni ja ava rakendus internetiühendusega uuesti.',
+        'Versioon tähistab väljalaset ja sulgudes olev lühike kood konkreetset koodimuudatust.',
         'Kui andmed kaovad, taasta need eelnevalt eksporditud JSON või CSV failidest.',
         'Kui iPhone ei paku paigaldust, kontrolli et kasutad Safarit ja HTTPS aadressi.',
       ],

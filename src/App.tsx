@@ -6,6 +6,7 @@ import { ExercisesListPage } from './features/exercises/ExercisesListPage';
 import { KavadPage } from './features/plans/KavadPage';
 import { WorkoutDayDetailPage } from './features/plans/WorkoutDayDetailPage';
 import { MorePage } from './features/more/MorePage';
+import { AnalysisPage } from './features/stats/AnalysisPage';
 import { SettingsPage } from './features/settings/SettingsPage';
 import { WorkoutPage } from './features/workout/WorkoutPage';
 
@@ -21,6 +22,7 @@ export default function App() {
         <Route path="/harjutused/:exerciseId" element={<ExerciseDetailPage />} />
         <Route path="/ajalugu" element={<HistoryPage />} />
         <Route path="/rohkem" element={<MorePage />} />
+        <Route path="/analuus" element={<AnalysisPage />} />
         <Route path="/seaded" element={<SettingsPage />} />
       </Route>
     </Routes>
