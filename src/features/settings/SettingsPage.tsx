@@ -102,8 +102,24 @@ export function SettingsPage() {
         'Harjutuse lehel on progressioonigraafik: üks punkt treeningu kohta. Vali näitaja Hinnanguline 1RM, Raskus, Kordused või Maht ja puuduta punkti, et näha väärtust.',
         'Treeningu lõpus tuvastatakse uued raskuse ja hinnangulise 1RM-i rekordid ning kokkuvõttes on märge Uus rekord! 🏆. Esimest korda tehtud harjutus rekordit ei saa.',
         'Lehel Veel -> Mahuanalüüs näed tonnaaži (kordused × raskus) nädalate või kuude kaupa. Tulpa puudutades näed selle perioodi harjutusi.',
+        'Valik Kõik näitab kogu ajaloo kogumahtu ja kõiki kuid alates esimesest treeningust. Harjutuste nimekiri näitab siis kogu ajalugu, kuni valid tulba. Nupp Näita kogu ajalugu toob kogusumma tagasi.',
         'Hinnanguline 1RM arvutatakse Epley valemiga. Üle 12 korduse ja kehakaaluga seeriatele hinnangut ei anta.',
         'Arvesse lähevad lõpetatud ja poolikud treeningud ning tööseeriad, kus oli kordusi, ka Ei tulnud täis seeriad. Soojendused, ajapõhised harjutused ja katkestatud treeningud ei lähe.',
+      ],
+    },
+    {
+      title: 'Ajalugu',
+      content: [
+        'Ajaloo lehel on treeningud rühmitatud nädalate (esmaspäevast pühapäevani) või kuude kaupa. Vaheta rühmitust nuppudega Nädal ja Kuu.',
+        'Avatud on ainult uusim periood. Vajuta perioodi pealkirjale, et vanemaid treeninguid näha. Filtri kasutamisel avanevad kõik perioodid.',
+      ],
+    },
+    {
+      title: 'Saavutused',
+      content: [
+        'Lehel Veel -> Saavutused on märgid järjepidevuse eest: treeningute arv (1, 10, 25, 50, 100, 250, 500), nädalad järjest vähemalt ühe treeninguga (4, 8, 12, 26, 52) ja kogumaht (1 t kuni 1000 t).',
+        'Avatud märgil on kuupäev, millal see saavutati. Lukus märgil näed, kui palju on veel jäänud.',
+        'Jooksva nädala seeria ei katke enne, kui nädal on läbi. Arvesse lähevad lõpetatud ja poolikud treeningud, katkestatud ei lähe. Kõik arvutatakse ajaloost ja midagi ei saadeta kuhugi.',
       ],
     },
     {

@@ -74,4 +74,26 @@ describe('AnalysisPage', () => {
     expect(screen.getByRole('img', { name: 'Tonnaaž kuude kaupa' })).toBeInTheDocument();
     expect(within(byExercise).getAllByRole('listitem')[0]).toHaveTextContent('Kükk');
   });
+
+  it('shows all-time totals with Kõik and lets a month narrow the list', async () => {
+    await addWorkout('today', daysAgo(0), [{ exerciseId: 'squat', name: 'Kükk', weight: 100, reps: [5, 5] }]);
+    await addWorkout('old', daysAgo(400), [{ exerciseId: 'bench', name: 'Surumine', weight: 50, reps: [10] }]);
+
+    render(<MemoryRouter initialEntries={['/analuus']}><App /></MemoryRouter>);
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByRole('button', { name: 'Kõik' }));
+    expect(screen.getByRole('img', { name: 'Tonnaaž kuude kaupa kogu ajaloo jooksul' })).toBeInTheDocument();
+    expect(screen.getByTestId('volume-all-time')).toHaveTextContent('Kokku 1500 kg · 2 treeningut · 3 seeriat');
+    const byExercise = screen.getByRole('region', { name: 'Maht harjutuse kaupa' });
+    expect(within(byExercise).getByText('Kogu ajalugu')).toBeInTheDocument();
+    expect(within(byExercise).getAllByRole('listitem').map((row) => within(row).getByRole('link').textContent)).toEqual(['Kükk', 'Surumine']);
+
+    const svg = screen.getByRole('img', { name: 'Tonnaaž kuude kaupa kogu ajaloo jooksul' });
+    svg.focus();
+    await user.keyboard('{ArrowLeft}');
+    expect(within(byExercise).queryByText('Kogu ajalugu')).not.toBeInTheDocument();
+    await user.click(within(byExercise).getByRole('button', { name: 'Näita kogu ajalugu' }));
+    expect(within(byExercise).getByText('Kogu ajalugu')).toBeInTheDocument();
+  });
 });

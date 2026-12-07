@@ -5,6 +5,8 @@ import { db } from '../../db/appDb';
 import { correctHistoricalSetResult } from '../../db/progressionRecompute';
 import type { SetResultRecord } from '../../db/types';
 import { deriveExercisePerformance } from '../../domain/exercisePerformance';
+import { groupByPeriod } from '../../domain/historyPeriods';
+import type { VolumePeriod } from '../../domain/strengthStats';
 import { formatResultValue, formatTarget } from '../../domain/targetMode';
 import { HistorySetEditor } from './HistorySetEditor';
 
@@ -36,6 +38,7 @@ export function HistoryPage() {
   }, [exerciseId]);
   const [exerciseFilter, setExerciseFilter] = useState('');
   const [editingSessionExerciseId, setEditingSessionExerciseId] = useState<string | null>(null);
+  const [groupPeriod, setGroupPeriod] = useState<VolumePeriod>('week');
 
   useEffect(() => {
     setExerciseFilter(exerciseId && selectedExercise ? selectedExercise.name : '');
@@ -95,6 +98,12 @@ export function HistoryPage() {
     });
   }, [sessions, workoutDays, sessionExercises, setResults, exerciseFilter, exerciseId, resolvedPerformanceExerciseId]);
 
+  const groups = useMemo(
+    () => groupByPeriod(items, groupPeriod, (item) => item.session.performedAt),
+    [items, groupPeriod],
+  );
+  const isFiltering = Boolean(exerciseId) || exerciseFilter.trim() !== '';
+
   const editingSessionExercise = useMemo(
     () => (sessionExercises ?? []).find((item) => item.id === editingSessionExerciseId) ?? null,
     [sessionExercises, editingSessionExerciseId],
@@ -143,43 +152,76 @@ export function HistoryPage() {
           <p>Treeninguid: {performance.completedSessionCount}</p>
         </section>
       ) : null}
-      <div className="stack history-list">
-        {items.map(({ session, exercises, completedExercises, workoutDayName }) => (
-          <details key={session.id} className="panel history-session compact-panel" data-testid={`history-session-${session.id}`}>
-            <summary className="history-summary">
-              <span className="history-date">{new Date(session.performedAt).toLocaleDateString('et-EE')}</span>
-              <strong>{workoutDayName}</strong>
-              <span className="history-summary-result">
-                {session.status === 'partial'
-                  ? 'Pooleli lõpetatud'
-                  : session.status === 'aborted'
-                    ? 'Katkestatud'
-                    : `${completedExercises}/${exercises.length} edukat`}
-              </span>
+      {items.length > 0 ? (
+        <div className="history-toolbar">
+          <span className="muted">Rühmita</span>
+          <div className="segmented-control" role="group" aria-label="Rühmita ajalugu">
+            {(['week', 'month'] as const).map((item) => (
+              <button
+                key={item}
+                type="button"
+                className={item === groupPeriod ? 'tab-chip active' : 'tab-chip'}
+                aria-pressed={item === groupPeriod}
+                onClick={() => setGroupPeriod(item)}
+              >
+                {item === 'week' ? 'Nädal' : 'Kuu'}
+              </button>
+            ))}
+          </div>
+        </div>
+      ) : null}
+      <div className="stack history-groups">
+        {groups.map((group, groupIndex) => (
+          <details
+            key={`${groupPeriod}-${group.key}-${isFiltering ? 'all' : 'latest'}`}
+            className="history-period"
+            open={isFiltering || groupIndex === 0}
+            data-testid={`history-period-${group.key}`}
+          >
+            <summary className="history-period-summary">
+              <strong>{group.label}</strong>
+              <span>{group.items.length === 1 ? '1 treening' : `${group.items.length} treeningut`}</span>
             </summary>
-            <ul className="stack-list history-exercise-list">
-              {exercises.map((item) => (
-                <li
-                  key={item.id}
-                  className={item.isFailed ? 'list-card history-item-failed compact-list-card' : 'list-card compact-list-card'}
-                  data-testid={`history-exercise-${item.id}`}
-                >
-                  <strong>{item.exerciseName}</strong>
-                  <span>
-                    {item.targetSets} x{' '}
-                    {formatTarget(item.repMode, item.targetRepsMin, item.targetRepsMax, item.currentWeight)}
-                  </span>
-                  <span>{item.reps || 'Seeriad puuduvad'}</span>
-                  <span className={item.isComplete ? 'history-result-success' : item.isFailed ? 'history-result-failed' : 'history-result-pending'}>
-                    {item.isComplete ? '✓ õnnestus' : item.isFailed ? '✕ jäi puudu' : '○ pooleli'}
-                  </span>
-                  {session.status === 'completed' && item.results.length > 0 ? (
-                    <button type="button" className="secondary-button" onClick={() => setEditingSessionExerciseId(item.id)}>Muuda seeriaid</button>
-                  ) : null}
-                </li>
+            <div className="stack history-list">
+              {group.items.map(({ session, exercises, completedExercises, workoutDayName }) => (
+                <details key={session.id} className="panel history-session compact-panel" data-testid={`history-session-${session.id}`}>
+                  <summary className="history-summary">
+                    <span className="history-date">{new Date(session.performedAt).toLocaleDateString('et-EE')}</span>
+                    <strong>{workoutDayName}</strong>
+                    <span className="history-summary-result">
+                      {session.status === 'partial'
+                        ? 'Pooleli lõpetatud'
+                        : session.status === 'aborted'
+                          ? 'Katkestatud'
+                          : `${completedExercises}/${exercises.length} edukat`}
+                    </span>
+                  </summary>
+                  <ul className="stack-list history-exercise-list">
+                    {exercises.map((item) => (
+                      <li
+                        key={item.id}
+                        className={item.isFailed ? 'list-card history-item-failed compact-list-card' : 'list-card compact-list-card'}
+                        data-testid={`history-exercise-${item.id}`}
+                      >
+                        <strong>{item.exerciseName}</strong>
+                        <span>
+                          {item.targetSets} x{' '}
+                          {formatTarget(item.repMode, item.targetRepsMin, item.targetRepsMax, item.currentWeight)}
+                        </span>
+                        <span>{item.reps || 'Seeriad puuduvad'}</span>
+                        <span className={item.isComplete ? 'history-result-success' : item.isFailed ? 'history-result-failed' : 'history-result-pending'}>
+                          {item.isComplete ? '✓ õnnestus' : item.isFailed ? '✕ jäi puudu' : '○ pooleli'}
+                        </span>
+                        {session.status === 'completed' && item.results.length > 0 ? (
+                          <button type="button" className="secondary-button" onClick={() => setEditingSessionExerciseId(item.id)}>Muuda seeriaid</button>
+                        ) : null}
+                      </li>
+                    ))}
+                    {exercises.length === 0 ? <li className="empty-card">Filter ei andnud tulemusi.</li> : null}
+                  </ul>
+                </details>
               ))}
-              {exercises.length === 0 ? <li className="empty-card">Filter ei andnud tulemusi.</li> : null}
-            </ul>
+            </div>
           </details>
         ))}
         {items.length === 0 ? <section className="empty-card empty-state" aria-labelledby="history-empty-title"><h3 id="history-empty-title">Ajalugu veel puudub.</h3><p>Lõpetatud treeningud ilmuvad siia automaatselt.</p></section> : null}
