@@ -44,6 +44,7 @@ type PersistedRestTimer = {
   sessionExerciseId: string;
   endsAt: number;
   kind: RestTimerKind;
+  durationSeconds?: number;
 };
 
 function getPreviewTargetType(mode: RepMode) {
@@ -83,6 +84,10 @@ function readPersistedRestTimer(): PersistedRestTimer | null {
       sessionExerciseId: parsed.sessionExerciseId,
       endsAt: parsed.endsAt,
       kind: parsed.kind === 'exercise' ? 'exercise' : 'set',
+      durationSeconds:
+        typeof parsed.durationSeconds === 'number' && parsed.durationSeconds > 0
+          ? parsed.durationSeconds
+          : undefined,
     };
   } catch {
     return null;
@@ -155,6 +160,43 @@ function formatRestTime(seconds: number) {
   const minutes = Math.floor(seconds / 60);
   const remainingSeconds = seconds % 60;
   return `${minutes}:${String(remainingSeconds).padStart(2, '0')}`;
+}
+
+const REST_TIMER_ENDING_SECONDS = 5;
+
+function RestTimerPanel({
+  label,
+  remainingSeconds,
+  durationSeconds,
+}: {
+  label: string;
+  remainingSeconds: number;
+  durationSeconds: number;
+}) {
+  const total = Math.max(durationSeconds, remainingSeconds, 1);
+  const remainingPercent = Math.min(Math.max((remainingSeconds / total) * 100, 0), 100);
+  const isEnding = remainingSeconds <= REST_TIMER_ENDING_SECONDS;
+
+  return (
+    <div className={`rest-timer-panel sticky-rest-timer${isEnding ? ' rest-timer-ending' : ''}`}>
+      <div className="rest-timer-header">
+        <strong>{label}</strong>
+        <span className="rest-timer-time">{formatRestTime(remainingSeconds)}</span>
+      </div>
+      <div
+        className="rest-timer-track"
+        role="progressbar"
+        aria-label={`${label}: jäänud aeg`}
+        aria-valuemin={0}
+        aria-valuemax={total}
+        aria-valuenow={remainingSeconds}
+        aria-valuetext={`${formatRestTime(remainingSeconds)} jäänud`}
+      >
+        <div className="rest-timer-fill" style={{ width: `${remainingPercent}%` }} />
+      </div>
+      <span className="rest-timer-total">Kokku {formatRestTime(durationSeconds)}</span>
+    </div>
+  );
 }
 
 function formatExerciseEventDescription(event: ExerciseEventRecord) {
@@ -696,6 +738,7 @@ export function WorkoutPage() {
     sessionExerciseId: string;
     endsAt: number;
     remainingSeconds: number;
+    durationSeconds: number;
     kind: RestTimerKind;
   } | null>(null);
   const [setEditTarget, setSetEditTarget] = useState<{
@@ -1018,6 +1061,7 @@ export function WorkoutPage() {
     setRestTimer({
       ...persistedTimer,
       remainingSeconds,
+      durationSeconds: Math.max(persistedTimer.durationSeconds ?? remainingSeconds, remainingSeconds),
     });
   }, [activeSession, restTimer]);
 
@@ -1031,6 +1075,7 @@ export function WorkoutPage() {
       sessionExerciseId: restTimer.sessionExerciseId,
       endsAt: restTimer.endsAt,
       kind: restTimer.kind,
+      durationSeconds: restTimer.durationSeconds,
     });
   }, [restTimer]);
 
@@ -1092,6 +1137,7 @@ export function WorkoutPage() {
               sessionExerciseId: followingExercise.id,
               endsAt: Date.now() + exerciseRestSeconds * 1000,
               remainingSeconds: exerciseRestSeconds,
+              durationSeconds: exerciseRestSeconds,
               kind: 'exercise',
             }
           : null,
@@ -1107,6 +1153,7 @@ export function WorkoutPage() {
             sessionExerciseId: sessionExercise.id,
             endsAt: Date.now() + restSeconds * 1000,
             remainingSeconds: restSeconds,
+            durationSeconds: restSeconds,
             kind: 'set',
           }
         : null,
@@ -1149,10 +1196,11 @@ export function WorkoutPage() {
   const restTimerAndUndo = (
     <>
       {restTimer && restTimer.workoutSessionId === activeSession?.id ? (
-        <div className="rest-timer-panel sticky-rest-timer">
-          <strong>{restTimer.kind === 'exercise' ? 'Harjutuste vahel' : 'Puhkus'}</strong>
-          <span className="rest-timer-time">{formatRestTime(restTimer.remainingSeconds)}</span>
-        </div>
+        <RestTimerPanel
+          label={restTimer.kind === 'exercise' ? 'Harjutuste vahel' : 'Puhkus'}
+          remainingSeconds={restTimer.remainingSeconds}
+          durationSeconds={restTimer.durationSeconds}
+        />
       ) : null}
       {lastSavedSet ? (
         <div className="undo-row">

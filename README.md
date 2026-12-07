@@ -201,6 +201,7 @@ Kui päev on loodud märkega `Ringtreening`, liigub rakendus pärast iga seeriat
 
 Pärast iga salvestatud seeriat, ka `Ei tulnud täis` järel, käivitub taimer `Puhkus`, näiteks `1:00`.
 
+- Numbrite all on edenemisriba, mis tühjeneb puhkeaja jooksul. Riba all on näha puhkeaja kogukestus, näiteks `Kokku 1:30`. Viimase 5 sekundi ajal muutub riba värv, et puhkuse lõppu oleks lihtne märgata.
 - Taimer kasutab selle harjutuse puhkeaega. Kui puhkeaeg on 0, taimerit ei käivitata.
 - Pärast harjutuse viimast seeriat käivitub selle asemel taimer `Harjutuste vahel`, kui päeva järjekorras on veel pooleli harjutusi. See kasutab seadet `Harjutustevaheline puhkeaeg (sek)` (vaikimisi 60). Kui see on 0 või `Näita harjutustevahelist taimerit` on välja lülitatud, taimerit ei käivitata.
 - Taimer jääb nähtavaks ka siis, kui liigud järgmise harjutuse juurde.
