@@ -2302,3 +2302,147 @@ textarea:focus-visible {
   font-weight: 600;
   line-height: 1.32;
 }
+
+/* Volume analysis: all-time total */
+.stat-total {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.stat-total strong {
+  color: var(--text-strong);
+  font-size: 1.1rem;
+}
+
+.compact-button {
+  justify-self: start;
+  min-height: 2.5rem;
+  padding: 0.4rem 0.75rem;
+  font-size: 0.85rem;
+}
+
+/* History grouped by week or month */
+.history-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+}
+
+.history-groups {
+  gap: var(--space-3);
+}
+
+.history-period-summary {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-2) 0;
+  cursor: pointer;
+}
+
+.history-period-summary strong {
+  color: var(--text-strong);
+}
+
+.history-period-summary span {
+  color: var(--text-muted);
+  font-size: 0.84rem;
+  white-space: nowrap;
+}
+
+/* Achievements */
+.achievement-stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+.achievement-stats div {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.achievement-stats strong {
+  color: var(--text-strong);
+  font-size: 1.35rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.achievement-stats span {
+  color: var(--text-muted);
+  font-size: 0.8rem;
+}
+
+.achievement-list {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.achievement {
+  display: grid;
+  grid-template-columns: 2.5rem minmax(0, 1fr);
+  gap: var(--space-3);
+  align-items: start;
+}
+
+.achievement-emoji {
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 50%;
+  background: var(--surface-muted);
+  font-size: 1.3rem;
+}
+
+.achievement.achieved .achievement-emoji {
+  background: var(--accent-strong);
+}
+
+.achievement.locked .achievement-emoji {
+  filter: grayscale(1);
+  opacity: 0.45;
+}
+
+.achievement-text {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.achievement-text strong {
+  color: var(--text-strong);
+}
+
+.achievement.locked .achievement-text strong {
+  color: var(--text-muted);
+}
+
+.achievement-text span {
+  color: var(--text-muted);
+  font-size: 0.82rem;
+}
+
+.achievement-date {
+  color: var(--accent-text) !important;
+}
+
+.achievement-progress {
+  font-variant-numeric: tabular-nums;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}

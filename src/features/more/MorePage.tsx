@@ -4,7 +4,12 @@ const destinations = [
   {
     to: '/analuus',
     title: 'Mahuanalüüs',
-    description: 'Tonnaaž nädalate, kuude ja harjutuste kaupa.',
+    description: 'Tonnaaž nädalate, kuude, kogu ajaloo ja harjutuste kaupa.',
+  },
+  {
+    to: '/saavutused',
+    title: 'Saavutused',
+    description: 'Märgid treeningute arvu, nädalate järjepidevuse ja kogumahu eest.',
   },
   {
     to: '/seaded',

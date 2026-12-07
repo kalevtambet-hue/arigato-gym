@@ -1,6 +1,6 @@
 # Treeninguabiline
 
-Treeninguabiline on telefonis kasutamiseks mõeldud jõusaalipäevik. Valid päeva, alustad trenni, märgid iga seeria ühe puudutusega ja rakendus arvutab järgmise korra sihi. Harjutuse lehel näed progressioonigraafikut, treeningu lõpus tuvastatakse uued isiklikud rekordid ja lehel `Mahuanalüüs` näed tonnaaži nädalate, kuude ja harjutuste kaupa.
+Treeninguabiline on telefonis kasutamiseks mõeldud jõusaalipäevik. Valid päeva, alustad trenni, märgid iga seeria ühe puudutusega ja rakendus arvutab järgmise korra sihi. Harjutuse lehel näed progressioonigraafikut, treeningu lõpus tuvastatakse uued isiklikud rekordid lehel `Mahuanalüüs` näed tonnaaži nädalate, kuude, kogu ajaloo ja harjutuste kaupa ning lehel `Saavutused` on märgid järjepidevuse eest.
 
 Rakendus töötab brauseris ja selle saab paigaldada telefoni avakuvale. Pärast esimest avamist töötab see ka ilma internetita.
 
@@ -24,7 +24,7 @@ Varundamine on sinu enda vastutus. Kui brauseri andmed kustutatakse, kaob ka tre
 4. Ava leht `Treening`, vali päev ja vajuta `Alusta treeningut`.
 5. Märgi iga seeria alumisel ribal. Kui kõik seeriad on kirjas, vajuta `Lõpeta treening`.
 
-Põhinavigatsioon on ekraani allservas: `Treening`, `Kavad`, `Harjutused`, `Ajalugu` ja `Veel`. Seaded leiad lehelt `Veel` → `Seaded` ja mahuanalüüsi lehelt `Veel` → `Mahuanalüüs`.
+Põhinavigatsioon on ekraani allservas: `Treening`, `Kavad`, `Harjutused`, `Ajalugu` ja `Veel`. Seaded leiad lehelt `Veel` → `Seaded` mahuanalüüsi lehelt `Veel` → `Mahuanalüüs` ja saavutused lehelt `Veel` → `Saavutused`.
 
 ## Paigaldamine telefoni
 
@@ -291,7 +291,11 @@ Kui mõni planeeritud seeria pole korrektselt kirjas, näed teadet `Treening jä
 
 ## Ajalugu ja rekordid
 
-Lehel `Ajalugu` on kõik treeningud, uuemad eespool. Iga treening on kokku volditud: näed kuupäeva, päeva nime ja tulemust, näiteks `2/3 edukat`, `Pooleli lõpetatud` või `Katkestatud`. Vajuta reale, et näha harjutusi.
+Lehel `Ajalugu` on kõik treeningud, uuemad eespool, rühmitatud perioodide kaupa. Nupud `Nädal` ja `Kuu` vahetavad rühmitust: nädal algab esmaspäeval ja pealkiri on näiteks `Nädal 50 · 7.12–13.12.2026`, kuu pealkiri näiteks `Detsember 2026`. Pealkirja kõrval on perioodi treeningute arv.
+
+Avatud on ainult uusim periood. Vajuta perioodi pealkirjale, et vanemaid treeninguid näha. Kui kasutad filtrit, avanevad kõik perioodid.
+
+Iga treening on kokku volditud: näed kuupäeva, päeva nime ja tulemust, näiteks `2/3 edukat`, `Pooleli lõpetatud` või `Katkestatud`. Vajuta reale, et näha harjutusi.
 
 Iga harjutuse juures on siht, seeriate tulemused (näiteks `15 / 12 / 10`) ja olek:
 
@@ -348,6 +352,7 @@ Esimest korda tehtud harjutus rekordit ei saa, sest pole midagi ületada. Rekord
 Ava `Veel` → `Mahuanalüüs`.
 
 - `Tonnaaž` näitab tulpdiagrammi viimase 8 nädala (`Nädal`) või 6 kuu (`Kuu`) kohta. Nädal algab esmaspäeval. Tühjad perioodid on nullid.
+- `Kõik` näitab kogu ajaloo kogusummat (`Kokku … · … treeningut · … seeriat`) ja tulpa iga kuu kohta alates esimesest treeningust. `Harjutuste kaupa` näitab siis kogu ajalugu. Tulpa puudutades näed ainult selle kuu harjutusi ja nupp `Näita kogu ajalugu` toob kogusumma tagasi.
 - Vaikimisi on valitud jooksev periood. Puuduta tulpa, et näha selle perioodi summat, treeningute ja seeriate arvu.
 - `Harjutuste kaupa` näitab valitud perioodi harjutusi suurimast mahust väiksemani koos seeriate ja korduste arvuga. Harjutuse nimi avab harjutuse lehe.
 
@@ -360,6 +365,23 @@ Ava `Veel` → `Mahuanalüüs`.
 - **Hinnanguline 1RM** arvutatakse Epley valemiga: raskus × (1 + kordused / 30). Ühe korduse puhul on see raskus ise. Üle 12 korduse ja kehakaaluga (0 kg) seeriatele hinnangut ei anta, sest see oleks ebausaldusväärne.
 - **Maht** ehk tonnaaž on kordused × raskus. Kehakaaluga seeriad annavad 0 kg, aga nende seeriad ja kordused on harjutuste nimekirjas näha.
 - Midagi ei salvestata eraldi: kõik arvutatakse seeriatest. Ajaloos tehtud parandus muudab graafikuid ja rekordeid kohe.
+
+## Saavutused
+
+Ava `Veel` → `Saavutused`. Üleval on kokkuvõte: treeningute arv, praegune ja pikim nädalate seeria ning kogumaht.
+
+Märgid on kolmes rühmas:
+
+- **Treeningud**: 1, 10, 25, 50, 100, 250 ja 500 lõpetatud treeningut;
+- **Nädalad järjest**: 4, 8, 12, 26 ja 52 nädalat järjest, kus oli vähemalt üks treening;
+- **Kogumaht**: kokku tõstetud 1 t, 10 t, 50 t, 100 t, 500 t ja 1000 t (kordused × raskus).
+
+Avatud märgil on kuupäev, millal see saavutati. Lukus märk on hall ja näitab edenemist, näiteks `4 / 10`.
+
+- Arvesse lähevad lõpetatud ja poolikuna lõpetatud treeningud. Katkestatud ja aktiivne treening ei lähe.
+- Nädal algab esmaspäeval. Praegune seeria ei katke enne, kui nädal ilma treeninguta on läbi.
+- Kogumaht arvutatakse samamoodi nagu mahuanalüüsis (vt [Mida arvestatakse](#mida-arvestatakse)).
+- Midagi ei salvestata eraldi. Ajaloos tehtud parandus muudab saavutusi kohe.
 
 ## Lõpetatud seeriate muutmine
 
@@ -385,7 +407,7 @@ Pärast salvestamist uuenevad automaatselt:
 
 ## Seaded
 
-Lehel `Veel` on lingid `Mahuanalüüs` ja `Seaded`. Lehel `Seaded` on:
+Lehel `Veel` on lingid `Mahuanalüüs`, `Saavutused` ja `Seaded`. Lehel `Seaded` on:
 
 - `Välimus`: `Süsteemi järgi`, `Hele` või `Tume`;
 - `Vaikimisi puhkeaeg (sek)`: puhkeaeg, mille saavad edaspidi päevadesse lisatud harjutused (vaikimisi 60). Olemasolevaid harjutusi see ei muuda;

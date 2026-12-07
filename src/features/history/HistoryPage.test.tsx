@@ -511,4 +511,33 @@ describe('HistoryPage', () => {
     await waitFor(() => expect(screen.getByTestId('exercise-performance-summary')).toHaveTextContent('Parim raskus: 85 kg'));
     expect(await db.sessionExercises.get('session-exercise')).toMatchObject({ targetRepsMin: 10, targetRepsMax: 10, currentWeight: 80 });
   });
+
+  it('groups workouts by week or month and opens only the newest period', async () => {
+    const at = (year: number, month: number, day: number) => new Date(year, month - 1, day, 12).toISOString();
+    for (const [id, performedAt] of [['s-dec7', at(2026, 12, 7)], ['s-dec2', at(2026, 12, 2)], ['s-nov30', at(2026, 11, 30)], ['s-nov10', at(2026, 11, 10)]]) {
+      await db.sessions.add({ id, workoutDayId: 'day', performedAt, status: 'completed', createdAt: performedAt, updatedAt: performedAt });
+    }
+
+    render(<MemoryRouter><HistoryPage /></MemoryRouter>);
+    const user = userEvent.setup();
+
+    const newestWeek = await screen.findByTestId('history-period-2026-12-07');
+    expect(newestWeek).toHaveAttribute('open');
+    expect(newestWeek).toHaveTextContent('Nädal 50 · 7.12–13.12.2026');
+    expect(newestWeek).toHaveTextContent('1 treening');
+    const previousWeek = screen.getByTestId('history-period-2026-11-30');
+    expect(previousWeek).not.toHaveAttribute('open');
+    expect(previousWeek).toHaveTextContent('2 treeningut');
+    expect(screen.getByTestId('history-period-2026-11-09')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Kuu' }));
+    const december = screen.getByTestId('history-period-2026-12-01');
+    expect(december).toHaveTextContent('Detsember 2026');
+    expect(december).toHaveTextContent('2 treeningut');
+    expect(december).toHaveAttribute('open');
+    expect(screen.getByTestId('history-period-2026-11-01')).not.toHaveAttribute('open');
+
+    await user.type(screen.getByLabelText('Filtreeri harjutuse järgi'), 'x');
+    expect(screen.getByTestId('history-period-2026-11-01')).toHaveAttribute('open');
+  });
 });

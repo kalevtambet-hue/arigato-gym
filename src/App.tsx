@@ -1,5 +1,6 @@
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { Layout } from './components/Layout';
+import { AchievementsPage } from './features/achievements/AchievementsPage';
 import { HistoryPage } from './features/history/HistoryPage';
 import { ExerciseDetailPage } from './features/exercises/ExerciseDetailPage';
 import { ExercisesListPage } from './features/exercises/ExercisesListPage';
@@ -23,6 +24,7 @@ export default function App() {
         <Route path="/ajalugu" element={<HistoryPage />} />
         <Route path="/rohkem" element={<MorePage />} />
         <Route path="/analuus" element={<AnalysisPage />} />
+        <Route path="/saavutused" element={<AchievementsPage />} />
         <Route path="/seaded" element={<SettingsPage />} />
       </Route>
     </Routes>

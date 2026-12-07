@@ -6,13 +6,23 @@ import { db } from '../../db/appDb';
 import {
   collectLoggedSets,
   formatKg,
+  monthsSinceFirstSet,
   nextPeriodStart,
   volumeByExercise,
   volumeByPeriod,
+  volumeTotals,
   type VolumePeriod,
 } from '../../domain/strengthStats';
 
+type AnalysisRange = VolumePeriod | 'all';
+
 const periodCounts: Record<VolumePeriod, number> = { week: 8, month: 6 };
+const rangeLabels: Record<AnalysisRange, string> = { week: 'Nädal', month: 'Kuu', all: 'Kõik' };
+const chartTitles: Record<AnalysisRange, string> = {
+  week: 'Tonnaaž nädalate kaupa',
+  month: 'Tonnaaž kuude kaupa',
+  all: 'Tonnaaž kuude kaupa kogu ajaloo jooksul',
+};
 const monthNames = ['jaan', 'veebr', 'märts', 'apr', 'mai', 'juuni', 'juuli', 'aug', 'sept', 'okt', 'nov', 'dets'];
 
 function formatTonnage(value: number) {
@@ -40,14 +50,23 @@ export function AnalysisPage() {
     ]);
     return collectLoggedSets({ sessions, sessionExercises, setResults, dayExercises });
   }, []);
-  const [period, setPeriod] = useState<VolumePeriod>('week');
+  const [range, setRange] = useState<AnalysisRange>('week');
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
 
   if (sets === undefined) return null;
 
-  const buckets = volumeByPeriod(sets, period, periodCounts[period]);
-  const selected = buckets.find((bucket) => bucket.key === selectedKey) ?? buckets[buckets.length - 1];
-  const exercises = volumeByExercise(sets, selected.start, nextPeriodStart(selected.start, period));
+  // "Kõik" shows every month since the first logged set; the exercise list then
+  // covers the whole history until a month is picked.
+  const period: VolumePeriod = range === 'week' ? 'week' : 'month';
+  const count = range === 'all' ? monthsSinceFirstSet(sets) : periodCounts[range];
+  const buckets = volumeByPeriod(sets, period, count);
+  const pickedBucket = buckets.find((bucket) => bucket.key === selectedKey);
+  const selected = pickedBucket ?? buckets[buckets.length - 1];
+  const showAllTime = range === 'all' && !pickedBucket;
+  const exercises = showAllTime
+    ? volumeByExercise(sets, new Date(0), new Date(8.64e15))
+    : volumeByExercise(sets, selected.start, nextPeriodStart(selected.start, period));
+  const totals = volumeTotals(sets);
   const maxExerciseVolume = Math.max(1, ...exercises.map((item) => item.volume));
   const points: ChartPoint[] = buckets.map((bucket) => ({
     key: bucket.key,
@@ -73,23 +92,29 @@ export function AnalysisPage() {
             <div className="stat-panel-header">
               <h3>Tonnaaž</h3>
               <div className="segmented-control" role="group" aria-label="Periood">
-                {(['week', 'month'] as const).map((item) => (
+                {(['week', 'month', 'all'] as const).map((item) => (
                   <button
                     key={item}
                     type="button"
-                    className={item === period ? 'tab-chip active' : 'tab-chip'}
-                    aria-pressed={item === period}
-                    onClick={() => { setPeriod(item); setSelectedKey(null); }}
+                    className={item === range ? 'tab-chip active' : 'tab-chip'}
+                    aria-pressed={item === range}
+                    onClick={() => { setRange(item); setSelectedKey(null); }}
                   >
-                    {item === 'week' ? 'Nädal' : 'Kuu'}
+                    {rangeLabels[item]}
                   </button>
                 ))}
               </div>
             </div>
+            {range === 'all' ? (
+              <p className="stat-total" data-testid="volume-all-time">
+                Kokku <strong>{formatTonnage(totals.volume)}</strong>
+                {` · ${totals.sessionCount} treeningut · ${totals.setCount} seeriat`}
+              </p>
+            ) : null}
             <StatChart
               kind="bar"
               points={points}
-              title={period === 'week' ? 'Tonnaaž nädalate kaupa' : 'Tonnaaž kuude kaupa'}
+              title={chartTitles[range]}
               formatValue={formatTonnage}
               selectedKey={selected.key}
               onSelect={setSelectedKey}
@@ -100,8 +125,13 @@ export function AnalysisPage() {
           <section className="panel stat-panel" aria-label="Maht harjutuse kaupa">
             <div className="stat-panel-header">
               <h3>Harjutuste kaupa</h3>
-              <span className="stat-panel-best">{periodDescription(selected.start, period)}</span>
+              <span className="stat-panel-best">{showAllTime ? 'Kogu ajalugu' : periodDescription(selected.start, period)}</span>
             </div>
+            {range === 'all' && pickedBucket ? (
+              <button type="button" className="secondary-button compact-button" onClick={() => setSelectedKey(null)}>
+                Näita kogu ajalugu
+              </button>
+            ) : null}
             {exercises.length === 0 ? (
               <p className="empty-copy">Sel perioodil treeninguid polnud.</p>
             ) : (

@@ -340,3 +340,28 @@ export function volumeByExercise(sets: readonly LoggedSet[], from: Date, to: Dat
 export function nextPeriodStart(start: Date, period: VolumePeriod) {
   return shiftPeriod(start, period, 1);
 }
+
+/**
+ * Number of calendar months from the month of the earliest set up to and
+ * including the month containing `now`. At least 1.
+ */
+export function monthsSinceFirstSet(sets: readonly LoggedSet[], now: Date = new Date()) {
+  if (sets.length === 0) return 1;
+  const earliest = sets.reduce((min, set) => (set.performedAt < min ? set.performedAt : min), sets[0].performedAt);
+  const first = new Date(earliest);
+  const months = (now.getFullYear() - first.getFullYear()) * 12 + (now.getMonth() - first.getMonth()) + 1;
+  return Math.max(1, months);
+}
+
+export type VolumeTotals = { volume: number; setCount: number; sessionCount: number };
+
+/** Total tonnage, set count and workout count over all given sets. */
+export function volumeTotals(sets: readonly LoggedSet[]): VolumeTotals {
+  const sessions = new Set<string>();
+  let volume = 0;
+  for (const set of sets) {
+    volume += set.reps * set.weight;
+    sessions.add(set.sessionId);
+  }
+  return { volume: roundToTenth(volume), setCount: sets.length, sessionCount: sessions.size };
+}
