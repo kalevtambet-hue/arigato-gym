@@ -904,6 +904,11 @@ describe('WorkoutPage', () => {
       screen.getByRole('heading', { name: 'Chest Press' }).closest('.workout-primary-column'),
     );
     expect(screen.getByText('1:30')).toHaveClass('rest-timer-time');
+    const progress = screen.getByRole('progressbar', { name: 'Puhkus: jäänud aeg' });
+    expect(progress).toHaveAttribute('aria-valuemax', '90');
+    expect(progress).toHaveAttribute('aria-valuenow', '90');
+    expect(progress.querySelector('.rest-timer-fill')).toHaveStyle({ width: '100%' });
+    expect(screen.getByText('Kokku 1:30')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Jätan vahele' })).not.toBeInTheDocument();
   });
 
@@ -1082,6 +1087,37 @@ describe('WorkoutPage', () => {
     expect(await screen.findByRole('heading', { name: 'Chest Press' })).toBeInTheDocument();
     expect(await screen.findByText('Puhkus')).toBeInTheDocument();
     expect(screen.getByText('1:20')).toBeInTheDocument();
+    const progress = screen.getByRole('progressbar', { name: 'Puhkus: jäänud aeg' });
+    expect(progress).toHaveAttribute('aria-valuemax', '90');
+    expect(progress).toHaveAttribute('aria-valuenow', '80');
+    expect(screen.getByText('Kokku 1:30')).toBeInTheDocument();
+  });
+
+  it('restores a rest timer saved without a total duration as a full bar', async () => {
+    const timestamp = nowIso();
+    const dayId = createId('day');
+    const sessionId = createId('session');
+    const sessionExerciseId = createId('session-exercise');
+    window.localStorage.setItem('treeninguabiline-rest-timer', JSON.stringify({
+      workoutSessionId: sessionId,
+      sessionExerciseId,
+      endsAt: Date.now() + 45_000,
+      kind: 'set',
+    }));
+
+    await db.workoutDays.add({ id: dayId, name: 'Päev', notes: '', sortOrder: 0, isArchived: false, createdAt: timestamp, updatedAt: timestamp });
+    await db.sessions.add({ id: sessionId, workoutDayId: dayId, performedAt: timestamp, status: 'active', createdAt: timestamp, updatedAt: timestamp });
+    await db.sessionExercises.add({
+      id: sessionExerciseId, workoutSessionId: sessionId, dayExerciseId: createId('day-exercise'), exerciseName: 'Leg Press', machineNumber: '17',
+      targetSets: 3, successesRequired: 1, repMode: 'range', targetRepsMin: 10, targetRepsMax: 15, currentWeight: 50, weightStep: 5, orderIndex: 0,
+    });
+
+    render(<WorkoutPage />);
+
+    expect(await screen.findByRole('heading', { name: 'Leg Press' })).toBeInTheDocument();
+    const progress = await screen.findByRole('progressbar', { name: 'Puhkus: jäänud aeg' });
+    expect(progress).toHaveAttribute('aria-valuemax', '45');
+    expect(progress.querySelector('.rest-timer-fill')).toHaveStyle({ width: '100%' });
   });
 
   it('uses mobile-friendly numeric keyboards for failed reps and target editing', async () => {

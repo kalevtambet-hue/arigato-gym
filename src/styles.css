@@ -1562,6 +1562,46 @@ textarea {
   line-height: 1.1;
 }
 
+.sticky-rest-timer {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.rest-timer-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.rest-timer-track {
+  height: 0.6rem;
+  border-radius: 999px;
+  background: var(--surface-muted);
+  overflow: hidden;
+}
+
+.rest-timer-fill {
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent);
+  transition: width 1s linear, background-color 0.3s ease;
+}
+
+.rest-timer-ending .rest-timer-fill {
+  background: var(--warning);
+}
+
+.rest-timer-panel .rest-timer-total {
+  color: var(--text-muted);
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rest-timer-fill { transition: none; }
+}
+
 .utility-button-row,
 .undo-row {
   gap: var(--space-2);
