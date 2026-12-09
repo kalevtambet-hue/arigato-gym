@@ -28,6 +28,7 @@ import { createId } from '../../lib/id';
 import { getExerciseRestSeconds, getShowExerciseRestTimer } from '../settings/exerciseRestTimer';
 import { getSessionCompletionKind } from './workoutPresentation';
 import { ActiveExerciseCard } from './ActiveExerciseCard';
+import { HoldToConfirmButton } from '../../components/HoldToConfirmButton';
 import { SetActionBar } from './SetActionBar';
 import { useWakeLock } from './useWakeLock';
 
@@ -1825,20 +1826,17 @@ export function WorkoutPage() {
                 </ul>
               </div>
             ) : null}
-            <button
-              type="button"
+            <HoldToConfirmButton
               className="ghost-button"
-              onClick={async () => {
+              label="Katkesta treening"
+              hint="Hoia all katkestamiseks"
+              onConfirm={async () => {
                 if (!activeSession) {
                   return;
                 }
-                if (window.confirm('Katkestada käimasolev treening? Tehtud seeriad jäävad ajalukku, aga progressiooni neid ei arvestata.')) {
-                  await cancelWorkout(activeSession.id);
-                }
+                await cancelWorkout(activeSession.id);
               }}
-            >
-              Katkesta treening
-            </button>
+            />
             </ActiveExerciseCard>
           </div>
 
@@ -1910,21 +1908,12 @@ export function WorkoutPage() {
                 <p className="muted">
                   Tehtud seeriad jäävad ajalukku ja lõpuni tehtud harjutused lähevad progressiooni.
                 </p>
-                <button
-                  type="button"
+                <HoldToConfirmButton
                   className="secondary-button"
-                  onClick={async () => {
-                    if (
-                      window.confirm(
-                        'Lõpetada treening praegu? Tehtud seeriad jäävad ajalukku ja lõpuni tehtud harjutused lähevad progressiooni. Tegemata harjutuste siht ei muutu.',
-                      )
-                    ) {
-                      await finishWorkout();
-                    }
-                  }}
-                >
-                  Lõpeta treening
-                </button>
+                  label="Lõpeta treening"
+                  hint="Hoia all lõpetamiseks"
+                  onConfirm={finishWorkout}
+                />
               </div>
             ) : null}
           </aside>
@@ -1973,19 +1962,18 @@ export function WorkoutPage() {
         <div className="panel">
           <h3>Treening valmis</h3>
           <p className="muted">Kõik seeriad said kirja. Genereeri järgmised sihid.</p>
-          <button
-            type="button"
+          <HoldToConfirmButton
             className="primary-button"
-            onClick={async () => {
+            label="Lõpeta treening"
+            hint="Hoia all lõpetamiseks"
+            onConfirm={async () => {
               if (sessionCompletionKind !== 'completed') {
                 return;
               }
 
               await finishWorkout();
             }}
-          >
-            Lõpeta treening
-          </button>
+          />
         </div>
       ) : null}
 
