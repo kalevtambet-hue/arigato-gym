@@ -5,6 +5,10 @@ import { db } from '../../db/appDb';
 import { SettingsPage } from './SettingsPage';
 import { getExerciseRestSeconds, getShowExerciseRestTimer } from './exerciseRestTimer';
 import { getDefaultRestSeconds } from './restDuration';
+import { getRestEndSoundEnabled } from './restEndSound';
+
+const restChime = vi.hoisted(() => ({ playRestChime: vi.fn(), unlockAudio: vi.fn() }));
+vi.mock('../../lib/restChime', () => restChime);
 
 async function clearDatabase() {
   await db.transaction(
@@ -165,6 +169,23 @@ describe('SettingsPage', () => {
     expect(getExerciseRestSeconds()).toBe(120);
     expect(getShowExerciseRestTimer()).toBe(false);
     expect(getDefaultRestSeconds()).toBe(60);
+  });
+
+  it('turns the rest end chime off and plays a preview when it is turned back on', async () => {
+    const user = userEvent.setup();
+    restChime.playRestChime.mockClear();
+    render(<SettingsPage />);
+
+    const toggle = screen.getByLabelText('Helisignaal puhkeaja lõpus');
+    expect(toggle).toBeChecked();
+
+    await user.click(toggle);
+    expect(getRestEndSoundEnabled()).toBe(false);
+    expect(restChime.playRestChime).not.toHaveBeenCalled();
+
+    await user.click(toggle);
+    expect(getRestEndSoundEnabled()).toBe(true);
+    expect(restChime.playRestChime).toHaveBeenCalledTimes(1);
   });
 
   it('marks the timer settings section for compact controls', () => {

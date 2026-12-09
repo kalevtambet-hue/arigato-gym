@@ -11,6 +11,8 @@ import {
   setExerciseRestSeconds,
   setShowExerciseRestTimer,
 } from './exerciseRestTimer';
+import { getRestEndSoundEnabled, setRestEndSoundEnabled } from './restEndSound';
+import { playRestChime, unlockAudio } from '../../lib/restChime';
 import {
   colorPalettes,
   getColorPalette,
@@ -72,6 +74,7 @@ export function SettingsPage() {
   const [exerciseRestSeconds, setExerciseRestSecondsState] = useState(getExerciseRestSeconds);
   const [exerciseRestDraft, setExerciseRestDraft] = useState(() => String(getExerciseRestSeconds()));
   const [showExerciseRestTimer, setShowExerciseRestTimerState] = useState(getShowExerciseRestTimer);
+  const [restEndSoundEnabled, setRestEndSoundEnabledState] = useState(getRestEndSoundEnabled);
   const [dataFeedback, setDataFeedback] = useState('');
   const archivedDays = useLiveQuery(
     () => db.workoutDays.orderBy('sortOrder').filter((day) => day.isArchived).toArray(),
@@ -101,6 +104,7 @@ export function SettingsPage() {
         'Ava Kavad lehel päev, lisa sellele harjutused ja määra seeriate arv, kordused või kestus ning raskus.',
         'Päeva harjutuse juures saad määrata raskussammu ja mitu järjestikust edukat treeningut on vaja enne sihi tõusu.',
         'Puhkeaega saad muuta treeningu ajal nupuga Muuda sihti. Uued harjutused saavad Seadete vaikimisi puhkeaja.',
+        'Kui puhkeaeg saab täis, kõlab lühike kellahelin. Selle saad välja lülitada Seadetes valikuga Helisignaal puhkeaja lõpus. Heli kõlab ainult siis, kui rakendus on ekraanil avatud ja telefon pole hääletu režiimis.',
         'Treeningu lehel vali päev, alusta trenni ja märgi iga seeria eraldi tehtuks või ebaõnnestunuks.',
         'Kui vaja, saad aktiivse harjutuse ajal +/- nuppudega muuta raskust ja järgmised seeriad kasutavad uut raskust kohe.',
       ],
@@ -372,6 +376,22 @@ export function SettingsPage() {
               }}
             />
             Näita harjutustevahelist taimerit
+          </label>
+          <label className="checkbox-field">
+            <input
+              type="checkbox"
+              checked={restEndSoundEnabled}
+              onChange={(event) => {
+                const checked = event.target.checked;
+                setRestEndSoundEnabled(checked);
+                setRestEndSoundEnabledState(checked);
+                if (checked) {
+                  unlockAudio();
+                  playRestChime();
+                }
+              }}
+            />
+            Helisignaal puhkeaja lõpus
           </label>
         </article>
         <article className="panel settings-card settings-section compact-panel">

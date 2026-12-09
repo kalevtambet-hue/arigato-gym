@@ -26,6 +26,8 @@ import { findRepRecord, formatRepRecord, isNewRepRecord, type RepRecordInput, ty
 import { formatTarget, getSuccessValue, isDurationMode, isRecordMode } from '../../domain/targetMode';
 import { createId } from '../../lib/id';
 import { getExerciseRestSeconds, getShowExerciseRestTimer } from '../settings/exerciseRestTimer';
+import { getRestEndSoundEnabled } from '../settings/restEndSound';
+import { playRestChime, unlockAudio } from '../../lib/restChime';
 import { getSessionCompletionKind } from './workoutPresentation';
 import { ActiveExerciseCard } from './ActiveExerciseCard';
 import { HoldToConfirmButton } from '../../components/HoldToConfirmButton';
@@ -673,7 +675,27 @@ export function WorkoutPage() {
   const dayExercises = useLiveQuery(() => db.dayExercises.toArray(), []);
   const exercises = useLiveQuery(() => db.exercises.toArray(), []);
   const activeSession = useLiveQuery(() => db.sessions.where('status').equals('active').first(), []);
-  useWakeLock(Boolean(activeSession));
+  const hasActiveSession = Boolean(activeSession);
+  useWakeLock(hasActiveSession);
+
+  useEffect(() => {
+    if (!hasActiveSession || !getRestEndSoundEnabled()) {
+      return;
+    }
+
+    // Browsers only allow audio that was started from a user gesture, so
+    // unlock it on any tap during the workout. The rest chime later plays
+    // from a timer, outside a gesture.
+    const handleGesture = () => unlockAudio();
+    document.addEventListener('pointerdown', handleGesture);
+    document.addEventListener('touchend', handleGesture);
+    document.addEventListener('keydown', handleGesture);
+    return () => {
+      document.removeEventListener('pointerdown', handleGesture);
+      document.removeEventListener('touchend', handleGesture);
+      document.removeEventListener('keydown', handleGesture);
+    };
+  }, [hasActiveSession]);
   const sessionExercises = useLiveQuery<WorkoutSessionExerciseRecord[]>(
     () =>
       activeSession
@@ -1086,20 +1108,24 @@ export function WorkoutPage() {
     }
 
     const handle = window.setInterval(() => {
+      const remainingSeconds = Math.max(Math.ceil((restTimer.endsAt - Date.now()) / 1000), 0);
+      if (remainingSeconds <= 0) {
+        writePersistedRestTimer(null);
+        if (getRestEndSoundEnabled()) {
+          playRestChime();
+        }
+        setRestTimer((current) => (current && current.endsAt === restTimer.endsAt ? null : current));
+        return;
+      }
+
       setRestTimer((current) => {
         if (!current) {
           return null;
         }
 
-        const remainingSeconds = Math.max(Math.ceil((current.endsAt - Date.now()) / 1000), 0);
-        if (remainingSeconds <= 0) {
-          writePersistedRestTimer(null);
-          return null;
-        }
-
         return {
           ...current,
-          remainingSeconds,
+          remainingSeconds: Math.max(Math.ceil((current.endsAt - Date.now()) / 1000), 0),
         };
       });
     }, 1000);
