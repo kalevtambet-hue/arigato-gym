@@ -207,7 +207,8 @@ Pärast iga salvestatud seeriat, ka `Ei tulnud täis` järel, käivitub taimer `
 - Taimer jääb nähtavaks ka siis, kui liigud järgmise harjutuse juurde.
 - Taimer jätkab õige ajaga ka pärast lehe uuesti laadimist või rakenduse uuesti avamist.
 - Uue seeria salvestamine käivitab taimeri uuesti.
-- Kui aeg saab täis, kaob taimer vaatest. Heli ega vibratsiooni pole.
+- Kui aeg saab täis, kõlab lühike kahekordne kellahelin ja taimer kaob vaatest. Heli saab välja lülitada seadega `Helisignaal puhkeaja lõpus` (vaikimisi sees). Vibratsiooni pole.
+- Heli kõlab ainult siis, kui rakendus on ekraanil avatud. Kui rakendus on taustal või ekraan lukus, heli ei kõla. iPhone'is ei kõla heli, kui telefon on hääletu režiimis. Brauser lubab heli alles pärast seda, kui oled treeningu ajal ekraani puudutanud; seeria salvestamise puudutusest piisab.
 
 ### Võta tagasi
 
@@ -413,6 +414,7 @@ Lehel `Veel` on lingid `Mahuanalüüs`, `Saavutused` ja `Seaded`. Lehel `Seaded`
 - `Välimus`: `Süsteemi järgi`, `Hele` või `Tume`;
 - `Vaikimisi puhkeaeg (sek)`: puhkeaeg, mille saavad edaspidi päevadesse lisatud harjutused (vaikimisi 60). Olemasolevaid harjutusi see ei muuda;
 - `Harjutustevaheline puhkeaeg (sek)` ja `Näita harjutustevahelist taimerit`: harjutuse viimase seeria järel käivituva taimeri pikkus ja sisse/välja lülitus;
+- `Helisignaal puhkeaja lõpus`: lühike kellahelin, kui puhkeaja taimer saab täis (vaikimisi sees). Sisse lülitades kõlab proovihelin;
 - `Arhiiv`: arhiveeritud treeningpäevad ja nupp `Taasta`;
 - `Andmed`: varundus, import, eksport ja andmete kustutamine;
 - `PWA`: versioon kujul `Versioon 0.1.2 (<commit>)`, kus sulgudes on lühike commit-räsi;
@@ -467,7 +469,7 @@ Tee JSON-varundus vähemalt kord nädalas, enne telefoni vahetust ja enne brause
 - Ploki `Järgmine siht` ja treeningu rekordeid näed ainult kohe pärast treeningu lõpetamist. Hiljem leiad parima tulemuse harjutuse lehe graafikult.
 - Kehakaaluga harjutustel pole hinnangulist 1RM-i ega tonnaaži, sest rakendus ei tea sinu kehakaalu.
 - `Võta tagasi` võtab tagasi ainult viimase seeria ja kaob, kui lahkud lehelt `Treening`.
-- Puhkeaja lõpust ei anta heli ega vibratsiooniga märku.
+- Puhkeaja lõpu helisignaal kõlab ainult siis, kui rakendus on ekraanil avatud, ja iPhone'is mitte hääletus režiimis. Vibratsiooniga märku ei anta.
 - Raskuse `−`/`+` muudatus salvestub päeva sihiks kohe, ka siis, kui treening katkestatakse.
 - Ringtreeningu valikut ja harjutuse puhkeaega päeva lehel muuta ei saa.
 

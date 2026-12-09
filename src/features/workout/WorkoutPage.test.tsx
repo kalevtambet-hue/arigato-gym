@@ -8,6 +8,9 @@ import { WorkoutPage } from './WorkoutPage';
 
 vi.mock('../../components/holdToConfirmConfig', () => ({ HOLD_TO_CONFIRM_MS: 20 }));
 
+const restChime = vi.hoisted(() => ({ playRestChime: vi.fn(), unlockAudio: vi.fn() }));
+vi.mock('../../lib/restChime', () => restChime);
+
 /**
  * Long-presses a hold-to-confirm button until its action fires and the button
  * goes away. Presses again if a re-render replaced the button mid-hold.
@@ -77,6 +80,7 @@ describe('WorkoutPage', () => {
 
   afterEach(() => {
     vi.useRealTimers();
+    vi.restoreAllMocks();
     cleanup();
   });
 
@@ -1110,6 +1114,67 @@ describe('WorkoutPage', () => {
     expect(progress).toHaveAttribute('aria-valuemax', '90');
     expect(progress).toHaveAttribute('aria-valuenow', '80');
     expect(screen.getByText('Kokku 1:30')).toBeInTheDocument();
+  });
+
+  async function seedRestTimerEndingSoon() {
+    const timestamp = nowIso();
+    const dayId = createId('day');
+    const sessionId = createId('session');
+    const sessionExerciseId = createId('session-exercise');
+    window.localStorage.setItem('treeninguabiline-rest-timer', JSON.stringify({
+      workoutSessionId: sessionId,
+      sessionExerciseId,
+      endsAt: Date.now() + 60_000,
+      kind: 'set',
+      durationSeconds: 60,
+    }));
+
+    await db.workoutDays.add({ id: dayId, name: 'Päev', notes: '', sortOrder: 0, isArchived: false, createdAt: timestamp, updatedAt: timestamp });
+    await db.sessions.add({ id: sessionId, workoutDayId: dayId, performedAt: timestamp, status: 'active', createdAt: timestamp, updatedAt: timestamp });
+    await db.sessionExercises.add({
+      id: sessionExerciseId, workoutSessionId: sessionId, dayExerciseId: createId('day-exercise'), exerciseName: 'Leg Press', machineNumber: '17',
+      targetSets: 3, successesRequired: 1, repMode: 'range', targetRepsMin: 10, targetRepsMax: 15, currentWeight: 50, weightStep: 5, orderIndex: 0,
+    });
+  }
+
+  it('plays a chime once when the rest timer runs out', async () => {
+    restChime.playRestChime.mockClear();
+    await seedRestTimerEndingSoon();
+
+    render(<WorkoutPage />);
+
+    expect(await screen.findByRole('heading', { name: 'Leg Press' })).toBeInTheDocument();
+    expect(await screen.findByText('Puhkus')).toBeInTheDocument();
+    const realNow = Date.now.bind(Date);
+    vi.spyOn(Date, 'now').mockImplementation(() => realNow() + 61_000);
+    await waitFor(() => expect(screen.queryByText('Puhkus')).not.toBeInTheDocument(), { timeout: 3000 });
+    expect(restChime.playRestChime).toHaveBeenCalledTimes(1);
+  });
+
+  it('stays silent at the end of rest when the sound is turned off in settings', async () => {
+    restChime.playRestChime.mockClear();
+    window.localStorage.setItem('treeninguabiline-rest-end-sound', 'false');
+    await seedRestTimerEndingSoon();
+
+    render(<WorkoutPage />);
+
+    expect(await screen.findByRole('heading', { name: 'Leg Press' })).toBeInTheDocument();
+    expect(await screen.findByText('Puhkus')).toBeInTheDocument();
+    const realNow = Date.now.bind(Date);
+    vi.spyOn(Date, 'now').mockImplementation(() => realNow() + 61_000);
+    await waitFor(() => expect(screen.queryByText('Puhkus')).not.toBeInTheDocument(), { timeout: 3000 });
+    expect(restChime.playRestChime).not.toHaveBeenCalled();
+  });
+
+  it('unlocks audio on a tap during an active workout', async () => {
+    restChime.unlockAudio.mockClear();
+    await seedRestTimerEndingSoon();
+
+    render(<WorkoutPage />);
+    expect(await screen.findByRole('heading', { name: 'Leg Press' })).toBeInTheDocument();
+    fireEvent.pointerDown(document.body);
+
+    expect(restChime.unlockAudio).toHaveBeenCalled();
   });
 
   it('restores a rest timer saved without a total duration as a full bar', async () => {
