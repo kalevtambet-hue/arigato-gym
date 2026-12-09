@@ -6,6 +6,26 @@ import { db } from '../../db/appDb';
 import { createId } from '../../lib/id';
 import { WorkoutPage } from './WorkoutPage';
 
+vi.mock('../../components/holdToConfirmConfig', () => ({ HOLD_TO_CONFIRM_MS: 20 }));
+
+/**
+ * Long-presses a hold-to-confirm button until its action fires and the button
+ * goes away. Presses again if a re-render replaced the button mid-hold.
+ */
+async function holdToConfirm(name: string) {
+  await screen.findByRole('button', { name });
+  await waitFor(
+    () => {
+      const button = screen.queryByRole('button', { name });
+      if (button) {
+        fireEvent.pointerDown(button, { button: 0, pointerId: 1 });
+        throw new Error(`Still holding "${name}"`);
+      }
+    },
+    { timeout: 3000 },
+  );
+}
+
 function nowIso() {
   return new Date().toISOString();
 }
@@ -244,11 +264,10 @@ describe('WorkoutPage', () => {
       { id: `${sessionExerciseId}-1`, workoutSessionExerciseId: sessionExerciseId!, setNumber: 1, status: 'success', completedReps: 36, usedWeight: 24 },
       { id: `${sessionExerciseId}-2`, workoutSessionExerciseId: sessionExerciseId!, setNumber: 2, status: 'success', completedReps: 31, usedWeight: 24 },
     ]);
-    const user = userEvent.setup();
     render(<WorkoutPage />);
 
     expect(await screen.findByText('Tehtud 1 / 1')).toBeInTheDocument();
-    await user.click(await screen.findByRole('button', { name: 'Lõpeta treening' }));
+    await holdToConfirm('Lõpeta treening');
 
     expect(await screen.findByText(/Tänane parim seeria: 36 kordust\. Uus rekord: 36 kordust!/)).toBeInTheDocument();
     const dayExercise = (await db.dayExercises.toArray())[0];
@@ -1952,11 +1971,9 @@ describe('WorkoutPage', () => {
       usedWeight: 60,
     });
 
-    vi.spyOn(window, 'confirm').mockReturnValue(true);
     render(<WorkoutPage />);
-    const user = userEvent.setup();
 
-    await user.click(await screen.findByRole('button', { name: 'Katkesta treening' }));
+    await holdToConfirm('Katkesta treening');
 
     await waitFor(async () => {
       expect(await db.sessions.get(sessionId)).toMatchObject({ status: 'aborted' });
@@ -2015,14 +2032,11 @@ describe('WorkoutPage', () => {
       usedWeight: 40,
     });
 
-    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
     render(<WorkoutPage />);
-    const user = userEvent.setup();
 
     expect(await screen.findByText('Tehtud 1 / 2')).toBeInTheDocument();
-    await user.click(await screen.findByRole('button', { name: 'Lõpeta treening' }));
+    await holdToConfirm('Lõpeta treening');
 
-    expect(confirm).toHaveBeenCalledWith(expect.stringContaining('Tehtud seeriad jäävad ajalukku'));
     expect(await screen.findByText('Järgmine siht')).toBeInTheDocument();
     await waitFor(async () => {
       expect(await db.sessions.get(sessionId)).toMatchObject({ status: 'completed' });
@@ -2071,11 +2085,9 @@ describe('WorkoutPage', () => {
       targetSets: 3, successesRequired: 1, repMode: 'range', targetRepsMin: 10, targetRepsMax: 15, currentWeight: 60, weightStep: 5, orderIndex: 0,
     });
 
-    vi.spyOn(window, 'confirm').mockReturnValue(true);
     render(<WorkoutPage />);
-    const user = userEvent.setup();
 
-    await user.click(await screen.findByRole('button', { name: 'Katkesta treening' }));
+    await holdToConfirm('Katkesta treening');
 
     await waitFor(async () => {
       expect(await db.sessions.get(sessionId)).toBeUndefined();
@@ -2149,11 +2161,11 @@ describe('WorkoutPage', () => {
     await user.click(await screen.findByRole('button', { name: '15' }));
     await user.click(await screen.findByRole('button', { name: '15' }));
     await screen.findByText('Treening valmis');
-    await user.click(await screen.findByRole('button', { name: 'Lõpeta treening' }));
+    await holdToConfirm('Lõpeta treening');
 
     const nextTargetHeading = await screen.findByText('Järgmine siht');
     expect(nextTargetHeading).toBeInTheDocument();
-    expect(screen.getByText('3 x 10-15 x 60 kg')).toBeInTheDocument();
+    expect(within(nextTargetHeading.closest('.panel') as HTMLElement).getByText('3 x 10-15 x 60 kg')).toBeInTheDocument();
     expect(screen.getByText(/Õnnestumine on kirjas, kuid enne tõusu on vaja veel järjestikust õnnestumist/)).toBeInTheDocument();
     const startWorkout = await screen.findByRole('button', { name: 'Alusta treeningut' });
     expect(nextTargetHeading.compareDocumentPosition(startWorkout) & Node.DOCUMENT_POSITION_FOLLOWING).not.toBe(0);
@@ -2285,10 +2297,10 @@ describe('WorkoutPage', () => {
     await user.click(await screen.findByRole('button', { name: '15' }));
     await user.click(await screen.findByRole('button', { name: '15' }));
     await screen.findByText('Treening valmis');
-    await user.click(await screen.findByRole('button', { name: 'Lõpeta treening' }));
+    await holdToConfirm('Lõpeta treening');
 
-    expect(await screen.findByText('Järgmine siht')).toBeInTheDocument();
-    expect(screen.getByText('3 x 10-15 x 65 kg')).toBeInTheDocument();
+    const nextTargetPanel = (await screen.findByText('Järgmine siht')).closest('.panel') as HTMLElement;
+    expect(within(nextTargetPanel).getByText('3 x 10-15 x 65 kg')).toBeInTheDocument();
     expect(await db.exerciseEvents.toArray()).toEqual(
       expect.arrayContaining([
         expect.objectContaining({
@@ -2334,7 +2346,7 @@ describe('WorkoutPage', () => {
     await user.click(await screen.findByRole('button', { name: '10' }));
     await user.click(await screen.findByRole('button', { name: '10' }));
     await screen.findByText('Treening valmis');
-    await user.click(await screen.findByRole('button', { name: 'Lõpeta treening' }));
+    await holdToConfirm('Lõpeta treening');
 
     expect(await screen.findByText('Uus rekord! 🏆 Sel treeningul tuli 2 isiklikku rekordit.')).toBeInTheDocument();
     expect(screen.getByText('🏆 Uus raskuse rekord: 65 kg × 10 (varem 60 kg)')).toBeInTheDocument();
@@ -2544,7 +2556,7 @@ describe('WorkoutPage', () => {
     await user.click(await screen.findByRole('button', { name: '15' }));
     await user.click(await screen.findByRole('button', { name: '15' }));
     await screen.findByText('Treening valmis');
-    await user.click(await screen.findByRole('button', { name: 'Lõpeta treening' }));
+    await holdToConfirm('Lõpeta treening');
 
     const nextTargetHeading = await screen.findByText('Järgmine siht');
     expect(nextTargetHeading).toBeInTheDocument();
@@ -2683,10 +2695,10 @@ describe('WorkoutPage', () => {
     await user.click(await screen.findByRole('button', { name: '15' }));
     await user.click(await screen.findByRole('button', { name: '15' }));
     await screen.findByText('Treening valmis');
-    await user.click(await screen.findByRole('button', { name: 'Lõpeta treening' }));
+    await holdToConfirm('Lõpeta treening');
 
-    expect(await screen.findByText('Järgmine siht')).toBeInTheDocument();
-    expect(screen.getByText('3 x 10-15 x 50 kg')).toBeInTheDocument();
+    const nextTargetPanel = (await screen.findByText('Järgmine siht')).closest('.panel') as HTMLElement;
+    expect(within(nextTargetPanel).getByText('3 x 10-15 x 50 kg')).toBeInTheDocument();
 
     await waitFor(async () => {
       expect((await db.dayExercises.get(dayExerciseId))?.currentWeight).toBe(50);
@@ -2725,10 +2737,10 @@ describe('WorkoutPage', () => {
 
     await db.setResults.where('workoutSessionExerciseId').equals(sessionExerciseId).modify({ usedWeight: 45 });
     await screen.findByText('Treening valmis');
-    await user.click(await screen.findByRole('button', { name: 'Lõpeta treening' }));
+    await holdToConfirm('Lõpeta treening');
 
-    expect(await screen.findByText('Järgmine siht')).toBeInTheDocument();
-    expect(screen.getByText('3 x 10-15 x 50 kg')).toBeInTheDocument();
+    const nextTargetPanel = (await screen.findByText('Järgmine siht')).closest('.panel') as HTMLElement;
+    expect(within(nextTargetPanel).getByText('3 x 10-15 x 50 kg')).toBeInTheDocument();
     await waitFor(async () => {
       expect((await db.dayExercises.get(dayExerciseId))?.currentWeight).toBe(50);
     });
@@ -2766,10 +2778,10 @@ describe('WorkoutPage', () => {
     const activeResults = await db.setResults.where('workoutSessionExerciseId').equals(sessionExerciseId).sortBy('setNumber');
     await db.setResults.update(activeResults[2].id, { usedWeight: 45 });
     await screen.findByText('Treening valmis');
-    await user.click(await screen.findByRole('button', { name: 'Lõpeta treening' }));
+    await holdToConfirm('Lõpeta treening');
 
-    expect(await screen.findByText('Järgmine siht')).toBeInTheDocument();
-    expect(screen.getByText('3 x 10-15 x 50 kg')).toBeInTheDocument();
+    const nextTargetPanel = (await screen.findByText('Järgmine siht')).closest('.panel') as HTMLElement;
+    expect(within(nextTargetPanel).getByText('3 x 10-15 x 50 kg')).toBeInTheDocument();
     expect(screen.getByText(/Mitme tegeliku tööraskuse tõttu automaatset raskuse tõusu ei tehtud/)).toBeInTheDocument();
     await waitFor(async () => {
       expect((await db.dayExercises.get(dayExerciseId))?.currentWeight).toBe(50);
@@ -2824,7 +2836,7 @@ describe('WorkoutPage', () => {
     await user.click(await screen.findByRole('button', { name: '15' }));
     await user.click(await screen.findByRole('button', { name: '15' }));
     await screen.findByText('Treening valmis');
-    await user.click(await screen.findByRole('button', { name: 'Lõpeta treening' }));
+    await holdToConfirm('Lõpeta treening');
 
     const nextTargetHeading = await screen.findByText('Järgmine siht');
     const nextTargetPanel = nextTargetHeading.closest('.panel') as HTMLElement;

@@ -2486,3 +2486,46 @@ textarea:focus-visible {
   clip: rect(0 0 0 0);
   white-space: nowrap;
 }
+
+/* Hold-to-confirm (long press) buttons */
+.hold-button {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.1rem;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.hold-button-fill {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: currentColor;
+  opacity: 0.22;
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 180ms ease-out;
+  pointer-events: none;
+}
+
+.hold-button.is-holding .hold-button-fill {
+  transform: scaleX(1);
+  transition: transform var(--hold-ms, 1200ms) linear;
+}
+
+.hold-button.is-holding {
+  transform: scale(0.98);
+}
+
+.hold-button-hint {
+  font-size: 0.72rem;
+  font-weight: 500;
+  opacity: 0.75;
+}
