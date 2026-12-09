@@ -130,6 +130,14 @@ describe('SettingsPage', () => {
     expect(localStorage.getItem('treeninguabiline-theme')).toBe('dark');
   });
 
+  it('lets the user pick a colour palette', async () => {
+    const user = userEvent.setup();
+    render(<SettingsPage />);
+    await user.selectOptions(screen.getByLabelText('Värvilahendus'), 'ootrenn');
+    expect(document.documentElement.dataset.palette).toBe('ootrenn');
+    expect(localStorage.getItem('treeninguabiline-palette')).toBe('ootrenn');
+  });
+
   it('saves a valid default rest duration after the user clears and types a new value', async () => {
     const user = userEvent.setup();
     render(<SettingsPage />);

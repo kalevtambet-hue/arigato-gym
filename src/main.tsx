@@ -4,10 +4,11 @@ import { BrowserRouter } from 'react-router-dom';
 import { registerSW } from 'virtual:pwa-register';
 import App from './App';
 import { lockPortraitOrientation } from './lib/orientation';
-import { initializeThemePreference } from './features/settings/theme';
+import { initializeColorPalette, initializeThemePreference } from './features/settings/theme';
 import './styles.css';
 
 initializeThemePreference();
+initializeColorPalette();
 void lockPortraitOrientation();
 registerSW({ immediate: true });
 

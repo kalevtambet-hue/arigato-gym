@@ -1,10 +1,18 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { getThemePreference, initializeThemePreference, setThemePreference } from './theme';
+import {
+  getColorPalette,
+  getThemePreference,
+  initializeColorPalette,
+  initializeThemePreference,
+  setColorPalette,
+  setThemePreference,
+} from './theme';
 
 afterEach(() => {
   vi.unstubAllGlobals();
   localStorage.clear();
   delete document.documentElement.dataset.theme;
+  delete document.documentElement.dataset.palette;
 });
 
 describe('theme preference', () => {
@@ -29,5 +37,27 @@ describe('theme preference', () => {
     vi.stubGlobal('localStorage', { getItem: () => { throw new Error('blocked'); }, setItem: () => { throw new Error('blocked'); } });
     expect(() => setThemePreference('system')).not.toThrow();
     expect(document.documentElement.dataset.theme).toBe('system');
+  });
+});
+
+describe('color palette', () => {
+  it('persists and applies a chosen palette', () => {
+    setColorPalette('valukoda');
+    expect(document.documentElement.dataset.palette).toBe('valukoda');
+    expect(localStorage.getItem('treeninguabiline-palette')).toBe('valukoda');
+    expect(getColorPalette()).toBe('valukoda');
+  });
+
+  it('falls back to the forest palette when the saved value is unknown', () => {
+    localStorage.setItem('treeninguabiline-palette', 'sepia');
+    expect(initializeColorPalette()).toBe('mets');
+    expect(document.documentElement.dataset.palette).toBe('mets');
+  });
+
+  it('keeps working when browser storage is unavailable', () => {
+    vi.stubGlobal('localStorage', { getItem: () => { throw new Error('blocked'); }, setItem: () => { throw new Error('blocked'); } });
+    expect(getColorPalette()).toBe('mets');
+    expect(() => setColorPalette('fjord')).not.toThrow();
+    expect(document.documentElement.dataset.palette).toBe('fjord');
   });
 });
