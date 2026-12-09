@@ -11,7 +11,15 @@ import {
   setExerciseRestSeconds,
   setShowExerciseRestTimer,
 } from './exerciseRestTimer';
-import { getThemePreference, setThemePreference, type ThemePreference } from './theme';
+import {
+  colorPalettes,
+  getColorPalette,
+  getThemePreference,
+  setColorPalette,
+  setThemePreference,
+  type ColorPalette,
+  type ThemePreference,
+} from './theme';
 
 function parseRepMode(value: unknown) {
   switch (value) {
@@ -58,6 +66,7 @@ function parseRestDuration(value: string): number | null {
 export function SettingsPage() {
   const versionLabel = `Versioon ${__APP_VERSION__} (${__APP_BUILD__})`;
   const [themePreference, setThemePreferenceState] = useState(getThemePreference);
+  const [colorPalette, setColorPaletteState] = useState(getColorPalette);
   const [defaultRestSeconds, setDefaultRestSecondsState] = useState(getDefaultRestSeconds);
   const [defaultRestDurationDraft, setDefaultRestDurationDraft] = useState(() => String(getDefaultRestSeconds()));
   const [exerciseRestSeconds, setExerciseRestSecondsState] = useState(getExerciseRestSeconds);
@@ -283,6 +292,18 @@ export function SettingsPage() {
               <option value="system">Süsteemi järgi</option>
               <option value="light">Hele</option>
               <option value="dark">Tume</option>
+            </select>
+          </label>
+          <label>
+            Värvilahendus
+            <select value={colorPalette} onChange={(event) => {
+              const palette = event.target.value as ColorPalette;
+              setColorPalette(palette);
+              setColorPaletteState(palette);
+            }}>
+              {colorPalettes.map((palette) => (
+                <option key={palette.value} value={palette.value}>{palette.label}</option>
+              ))}
             </select>
           </label>
         </article>

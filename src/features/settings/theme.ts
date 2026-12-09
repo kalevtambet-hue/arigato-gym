@@ -33,3 +33,46 @@ export function initializeThemePreference() {
   applyThemePreference(preference);
   return preference;
 }
+
+export type ColorPalette = 'mets' | 'valukoda' | 'fjord' | 'ootrenn';
+
+export const colorPalettes: { value: ColorPalette; label: string }[] = [
+  { value: 'mets', label: 'Mets (roheline)' },
+  { value: 'valukoda', label: 'Valukoda (grafiit ja oranž)' },
+  { value: 'fjord', label: 'Fjord (tumesinine ja koobalt)' },
+  { value: 'ootrenn', label: 'Öötrenn (must, lilla ja laim)' },
+];
+
+const paletteStorageKey = 'treeninguabiline-palette';
+
+function isColorPalette(value: string | null): value is ColorPalette {
+  return colorPalettes.some((palette) => palette.value === value);
+}
+
+export function getColorPalette(): ColorPalette {
+  try {
+    const stored = localStorage.getItem(paletteStorageKey);
+    return isColorPalette(stored) ? stored : 'mets';
+  } catch {
+    return 'mets';
+  }
+}
+
+export function applyColorPalette(palette: ColorPalette) {
+  document.documentElement.dataset.palette = palette;
+}
+
+export function setColorPalette(palette: ColorPalette) {
+  try {
+    localStorage.setItem(paletteStorageKey, palette);
+  } catch {
+    // Palette selection remains usable in privacy-restricted browser contexts.
+  }
+  applyColorPalette(palette);
+}
+
+export function initializeColorPalette() {
+  const palette = getColorPalette();
+  applyColorPalette(palette);
+  return palette;
+}
