@@ -1371,6 +1371,15 @@ textarea {
   border-bottom: 0;
 }
 
+.history-session-actions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.history-session-actions .hold-button {
+  min-width: 12rem;
+}
+
 .history-exercise-list .list-card strong {
   color: var(--text-strong);
 }

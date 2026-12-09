@@ -1,10 +1,12 @@
-import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { db } from '../../db/appDb';
 import { createId } from '../../lib/id';
 import { HistoryPage } from './HistoryPage';
 import { Link, MemoryRouter } from 'react-router-dom';
+
+vi.mock('../../components/holdToConfirmConfig', () => ({ HOLD_TO_CONFIRM_MS: 20 }));
 
 function nowIso() {
   return new Date().toISOString();
@@ -539,5 +541,42 @@ describe('HistoryPage', () => {
 
     await user.type(screen.getByLabelText('Filtreeri harjutuse järgi'), 'x');
     expect(screen.getByTestId('history-period-2026-11-01')).toHaveAttribute('open');
+  });
+
+  it('deletes a finished workout from history after a long press', async () => {
+    const timestamp = nowIso();
+    await db.sessions.bulkAdd([
+      { id: 'test-session', workoutDayId: 'day', performedAt: timestamp, status: 'aborted', createdAt: timestamp, updatedAt: timestamp },
+      { id: 'active-session', workoutDayId: 'day', performedAt: timestamp, status: 'active', createdAt: timestamp, updatedAt: timestamp },
+    ]);
+    await db.sessionExercises.add({
+      id: 'test-exercise', workoutSessionId: 'test-session', dayExerciseId: 'owner', exerciseName: 'Chest Press', machineNumber: '12',
+      targetSets: 1, successesRequired: 1, repMode: 'fixed', targetRepsMin: 10, targetRepsMax: 10, currentWeight: 80, weightStep: 2.5, orderIndex: 0,
+    });
+    await db.setResults.add({ id: 'test-set', workoutSessionExerciseId: 'test-exercise', setNumber: 1, status: 'success', completedReps: 10, usedWeight: 80 });
+
+    render(<MemoryRouter><HistoryPage /></MemoryRouter>);
+
+    const buttons = await screen.findAllByRole('button', { name: 'Kustuta treening' });
+    expect(buttons).toHaveLength(1);
+    fireEvent.pointerDown(buttons[0], { button: 0, pointerId: 1 });
+
+    await waitFor(async () => expect(await db.sessions.get('test-session')).toBeUndefined());
+    expect(await db.setResults.get('test-set')).toBeUndefined();
+    expect(await db.sessions.get('active-session')).toBeDefined();
+  });
+
+  it('keeps the workout when the long press is released early', async () => {
+    const timestamp = nowIso();
+    await db.sessions.add({ id: 'kept-session', workoutDayId: 'day', performedAt: timestamp, status: 'completed', createdAt: timestamp, updatedAt: timestamp });
+
+    render(<MemoryRouter><HistoryPage /></MemoryRouter>);
+
+    const button = await screen.findByRole('button', { name: 'Kustuta treening' });
+    fireEvent.pointerDown(button, { button: 0, pointerId: 1 });
+    fireEvent.pointerUp(button, { pointerId: 1 });
+    await new Promise((resolve) => setTimeout(resolve, 60));
+
+    expect(await db.sessions.get('kept-session')).toBeDefined();
   });
 });
