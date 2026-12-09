@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { db } from './appDb';
-import { correctHistoricalSetResult } from './progressionRecompute';
+import { correctHistoricalSetResult, deleteWorkoutSession } from './progressionRecompute';
 import { deriveExercisePerformance } from '../domain/exercisePerformance';
 
 describe('correctHistoricalSetResult', () => {
@@ -107,5 +107,74 @@ describe('correctHistoricalSetResult', () => {
 
     expect(await db.setResults.get('kb-set')).toMatchObject({ completedReps: 36 });
     expect(await db.dayExercises.get('kb-owner')).toMatchObject({ currentWeight: 28, targetRepsMin: 10 });
+  });
+});
+
+describe('deleteWorkoutSession', () => {
+  const timestamp = '2026-01-01T10:00:00.000Z';
+  const tables = () => [db.setResults, db.setResultRevisions, db.sessionSnapshots, db.sessionExercises, db.sessions, db.dayExercises, db.workoutDays];
+
+  beforeEach(async () => {
+    await db.transaction('rw', tables(), async () => {
+      await Promise.all(tables().map((table) => table.clear()));
+    });
+    await db.workoutDays.add({ id: 'day', name: 'Päev', notes: '', sortOrder: 0, isArchived: false, createdAt: timestamp, updatedAt: timestamp });
+    await db.dayExercises.add({ id: 'owner', workoutDayId: 'day', exerciseId: 'chest', sortOrder: 0, targetSets: 1, successesRequired: 1, repMode: 'fixed', targetRepsMin: 10, targetRepsMax: 10, currentWeight: 85, weightStep: 2.5, restSeconds: 90, createdAt: timestamp, updatedAt: timestamp });
+  });
+
+  async function addSession(id: string, performedAt: string, weight: number, status: 'completed' | 'aborted' = 'completed') {
+    await db.sessions.add({ id, workoutDayId: 'day', performedAt, status, createdAt: performedAt, updatedAt: performedAt });
+    await db.sessionExercises.add({ id: `${id}-exercise`, workoutSessionId: id, dayExerciseId: 'owner', exerciseId: 'chest', exerciseName: 'Chest Press', machineNumber: '12', targetSets: 1, successesRequired: 1, repMode: 'fixed', targetRepsMin: 10, targetRepsMax: 10, currentWeight: weight, weightStep: 2.5, orderIndex: 0 });
+    await db.setResults.add({ id: `${id}-set`, workoutSessionExerciseId: `${id}-exercise`, setNumber: 1, status: 'success', completedReps: 10, usedWeight: weight });
+  }
+
+  it('removes the workout with its exercises, sets, revisions and snapshots', async () => {
+    await addSession('keep', '2026-01-01T10:00:00.000Z', 80);
+    await addSession('test', '2026-01-02T10:00:00.000Z', 82.5);
+    await db.setResultRevisions.add({ id: 'rev', setResultId: 'test-set', revision: 1, recordedAt: timestamp, reason: 'created', result: null });
+    await db.sessionSnapshots.add({ id: 'snap', workoutSessionId: 'test', kind: 'completed', capturedAt: timestamp, workoutDayId: 'day', workoutDayName: 'Päev', sessionExercises: [] });
+
+    await deleteWorkoutSession('test');
+
+    expect(await db.sessions.get('test')).toBeUndefined();
+    expect(await db.sessionExercises.get('test-exercise')).toBeUndefined();
+    expect(await db.setResults.get('test-set')).toBeUndefined();
+    expect(await db.setResultRevisions.get('rev')).toBeUndefined();
+    expect(await db.sessionSnapshots.get('snap')).toBeUndefined();
+    expect(await db.sessions.get('keep')).toBeDefined();
+    expect(await db.setResults.get('keep-set')).toBeDefined();
+  });
+
+  it('recomputes the target from the remaining history', async () => {
+    await addSession('keep', '2026-01-01T10:00:00.000Z', 80);
+    await addSession('test', '2026-01-02T10:00:00.000Z', 82.5);
+
+    await deleteWorkoutSession('test');
+
+    expect(await db.dayExercises.get('owner')).toMatchObject({ currentWeight: 82.5 });
+  });
+
+  it('restores the starting target when the deleted workout was the only history', async () => {
+    await addSession('test', '2026-01-02T10:00:00.000Z', 80);
+
+    await deleteWorkoutSession('test');
+
+    expect(await db.dayExercises.get('owner')).toMatchObject({ currentWeight: 80, targetRepsMin: 10 });
+  });
+
+  it('leaves the target alone when deleting an aborted workout', async () => {
+    await addSession('test', '2026-01-02T10:00:00.000Z', 70, 'aborted');
+
+    await deleteWorkoutSession('test');
+
+    expect(await db.sessions.get('test')).toBeUndefined();
+    expect(await db.dayExercises.get('owner')).toMatchObject({ currentWeight: 85 });
+  });
+
+  it('refuses to delete an active workout', async () => {
+    await db.sessions.add({ id: 'active', workoutDayId: 'day', performedAt: timestamp, status: 'active', createdAt: timestamp, updatedAt: timestamp });
+
+    await expect(deleteWorkoutSession('active')).rejects.toThrow('active workout');
+    expect(await db.sessions.get('active')).toBeDefined();
   });
 });

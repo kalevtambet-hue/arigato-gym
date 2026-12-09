@@ -2,7 +2,8 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { db } from '../../db/appDb';
-import { correctHistoricalSetResult } from '../../db/progressionRecompute';
+import { HoldToConfirmButton } from '../../components/HoldToConfirmButton';
+import { correctHistoricalSetResult, deleteWorkoutSession } from '../../db/progressionRecompute';
 import type { SetResultRecord } from '../../db/types';
 import { deriveExercisePerformance } from '../../domain/exercisePerformance';
 import { groupByPeriod } from '../../domain/historyPeriods';
@@ -219,6 +220,16 @@ export function HistoryPage() {
                     ))}
                     {exercises.length === 0 ? <li className="empty-card">Filter ei andnud tulemusi.</li> : null}
                   </ul>
+                  {session.status !== 'active' ? (
+                    <div className="history-session-actions">
+                      <HoldToConfirmButton
+                        className="ghost-button"
+                        label="Kustuta treening"
+                        hint="Hoia all kustutamiseks"
+                        onConfirm={() => deleteWorkoutSession(session.id)}
+                      />
+                    </div>
+                  ) : null}
                 </details>
               ))}
             </div>
