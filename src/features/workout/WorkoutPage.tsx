@@ -1306,6 +1306,7 @@ export function WorkoutPage() {
                       key={day.id}
                       type="button"
                       className={selectedDayId === day.id ? 'tab-chip active' : 'tab-chip'}
+                      aria-pressed={selectedDayId === day.id}
                       onClick={() => setSelectedDayId(day.id)}
                     >
                       {day.name}
