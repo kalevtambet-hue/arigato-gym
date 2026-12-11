@@ -12,19 +12,21 @@
   --text-muted: #a7b5af;
   --border: #34443e;
   --accent: #72a98f;
-  --accent-strong: #4f8a6c;
+  --accent-strong: #467f63;
   --accent-text: #cce7d8;
   --success: #72a98f;
-  --success-strong: #4f8a6c;
+  --success-strong: #467f63;
   --warning: #c99250;
   --warning-strong: #8d5730;
-  --danger: #cf7770;
+  --danger: #d46c77;
   --pending: #52615b;
   --shadow: rgba(0, 0, 0, 0.18);
   --bottom-nav: #101716;
   --on-accent: #ffffff;
   --on-success: #ffffff;
   --on-warning: #ffffff;
+  /* Derived from palette tokens; 3:1 against inputs, cards and page (WCAG 1.4.11). */
+  --control-border: color-mix(in srgb, var(--text-muted) 80%, var(--surface-strong));
   --space-1: 0.25rem;
   --space-2: 0.5rem;
   --space-3: 0.75rem;
@@ -54,9 +56,9 @@
   --accent-text: #28543e;
   --success: #356d51;
   --success-strong: #28543e;
-  --warning: #9b642f;
+  --warning: #98662a;
   --warning-strong: #7a4b20;
-  --danger: #a54d48;
+  --danger: #a94053;
   --pending: #a8b4ad;
   --shadow: rgba(26, 40, 33, 0.08);
   --bottom-nav: #f7f9f6;
@@ -82,9 +84,9 @@
     --accent-text: #28543e;
     --success: #356d51;
     --success-strong: #28543e;
-    --warning: #9b642f;
+    --warning: #98662a;
     --warning-strong: #7a4b20;
-    --danger: #a54d48;
+    --danger: #a94053;
     --pending: #a8b4ad;
     --shadow: rgba(26, 40, 33, 0.08);
     --bottom-nav: #f7f9f6;
@@ -112,7 +114,7 @@
   --warning: #9aa3ad;
   --warning-strong: #3a4048;
   --on-warning: #f2f4f6;
-  --danger: #ff6b5e;
+  --danger: #ff6073;
   --pending: #4d443a;
   --shadow: rgba(0, 0, 0, 0.3);
   --bottom-nav: #14120f;
@@ -128,17 +130,17 @@
   --text-strong: #140e09;
   --text-muted: #6b5e52;
   --border: #d9cec2;
-  --accent: #c4520f;
+  --accent: #b44b06;
   --accent-strong: #b3480a;
   --accent-text: #8f3906;
   --on-accent: #ffffff;
-  --success: #c4520f;
+  --success: #b44b06;
   --success-strong: #b3480a;
   --on-success: #ffffff;
   --warning: #4a5059;
   --warning-strong: #3a4048;
   --on-warning: #ffffff;
-  --danger: #b3261e;
+  --danger: #a81336;
   --pending: #c9bdb0;
   --shadow: rgba(40, 25, 10, 0.08);
   --bottom-nav: #faf7f3;
@@ -155,17 +157,17 @@
     --text-strong: #140e09;
     --text-muted: #6b5e52;
     --border: #d9cec2;
-    --accent: #c4520f;
+    --accent: #b44b06;
     --accent-strong: #b3480a;
     --accent-text: #8f3906;
     --on-accent: #ffffff;
-    --success: #c4520f;
+    --success: #b44b06;
     --success-strong: #b3480a;
     --on-success: #ffffff;
     --warning: #4a5059;
     --warning-strong: #3a4048;
     --on-warning: #ffffff;
-    --danger: #b3261e;
+    --danger: #a81336;
     --pending: #c9bdb0;
     --shadow: rgba(40, 25, 10, 0.08);
     --bottom-nav: #faf7f3;
@@ -271,10 +273,10 @@
   --success: #c6f135;
   --success-strong: #c6f135;
   --on-success: #111406;
-  --warning: #ff5fa2;
+  --warning: #fe5cb3;
   --warning-strong: #c92a6e;
   --on-warning: #ffffff;
-  --danger: #ff5f6d;
+  --danger: #fc5d5d;
   --pending: #3a3a46;
   --shadow: rgba(0, 0, 0, 0.4);
   --bottom-nav: #0a0a0d;
@@ -297,10 +299,10 @@
   --success: #4f7a00;
   --success-strong: #456b00;
   --on-success: #ffffff;
-  --warning: #c2185b;
+  --warning: #c10c6c;
   --warning-strong: #b0124f;
   --on-warning: #ffffff;
-  --danger: #c62828;
+  --danger: #c62b12;
   --pending: #c3bfd3;
   --shadow: rgba(30, 20, 60, 0.08);
   --bottom-nav: #faf9fd;
@@ -324,10 +326,10 @@
     --success: #4f7a00;
     --success-strong: #456b00;
     --on-success: #ffffff;
-    --warning: #c2185b;
+    --warning: #c10c6c;
     --warning-strong: #b0124f;
     --on-warning: #ffffff;
-    --danger: #c62828;
+    --danger: #c62b12;
     --pending: #c3bfd3;
     --shadow: rgba(30, 20, 60, 0.08);
     --bottom-nav: #faf9fd;
@@ -489,7 +491,7 @@ select,
 textarea {
   width: 100%;
   border-radius: 0.85rem;
-  border: 1px solid var(--border);
+  border: 1px solid var(--control-border);
   background: var(--surface-strong);
   color: var(--text-strong);
   padding: 0.62rem 0.72rem;
@@ -636,8 +638,9 @@ textarea {
 }
 
 .tab-chip.active {
-  background: color-mix(in srgb, var(--accent) 20%, transparent);
-  color: var(--text-strong);
+  background: var(--accent-strong);
+  color: var(--on-accent);
+  font-weight: 700;
 }
 
 .muted,
@@ -671,7 +674,7 @@ textarea {
 .progress-fill {
   height: 100%;
   border-radius: inherit;
-  background: var(--accent-strong);
+  background: var(--accent);
   transition: width 180ms ease;
 }
 
@@ -1556,7 +1559,6 @@ textarea {
 }
 
 .nav-link.active,
-.tab-chip.active,
 .target-copy,
 .target-pill,
 .more-link-card {
@@ -2382,7 +2384,7 @@ textarea:focus-visible {
 }
 
 .rep-record-panel .rep-record-new {
-  color: var(--accent-strong);
+  color: var(--accent-text);
   font-weight: 700;
 }
 
@@ -2493,13 +2495,15 @@ textarea:focus-visible {
   fill: var(--text-strong);
 }
 
+/* Unselected bars keep 3:1 against the card; the selected bar gets an outline. */
 .stat-chart-bar {
-  fill: var(--accent);
-  opacity: 0.55;
+  fill: color-mix(in srgb, var(--accent) 80%, var(--surface));
 }
 
 .stat-chart-bar.active {
-  opacity: 1;
+  fill: var(--accent);
+  stroke: var(--text-strong);
+  stroke-width: 2;
 }
 
 .stat-chart-hit {
@@ -2789,5 +2793,34 @@ textarea:focus-visible {
 .hold-button-hint {
   font-size: 0.72rem;
   font-weight: 500;
-  opacity: 0.75;
+}
+
+/* Disabled state (2026-12-11 audit), shared by every palette.
+   No fill, dashed outline, muted text: never looks pressable. */
+:is(
+  .primary-button,
+  .secondary-button,
+  .hero-button,
+  .success-button,
+  .warning-button,
+  .ghost-button,
+  .file-button,
+  .tab-chip,
+  .stepper-button
+):disabled {
+  background: transparent;
+  border: 1px dashed var(--control-border);
+  color: var(--text-muted);
+  box-shadow: none;
+  cursor: not-allowed;
+  transform: none;
+}
+
+input:disabled,
+select:disabled,
+textarea:disabled {
+  background: var(--surface-subtle);
+  border-style: dashed;
+  color: var(--text-muted);
+  cursor: not-allowed;
 }
