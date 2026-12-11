@@ -27,6 +27,13 @@ järgmist sihti ja arvutab progressiooni (raskus, kordused, järjestikused
 õnnestumised) automaatselt. Edu tähendab, et kasutaja ei pea treeningu ajal
 midagi meeles pidama ega arvutama ning usaldab, et andmed ei kao.
 
+Mida kasutaja peab saama teha:
+
+1. Treeningu ajal märkida seeria ühe puudutusega ja näha kohe järgmist sihti.
+2. Teada, millal puhkus on läbi, ilma ekraani pidevalt vaatamata.
+3. Usaldada, et rakendus arvutab progressiooni õigesti ja andmed ei kao.
+4. Näha arengut (rekordid, maht, järjepidevus) nii, et see motiveerib.
+
 ## Positioning
 
 Täielikult lokaalne (IndexedDB), ilma konto, reklaami ja sotsiaalse osata.
@@ -77,7 +84,8 @@ Progressioonireeglid on läbipaistvad ja muudetavad harjutuse tasemel.
 2. **Olek ei sõltu ainult värvist.** Tehtud, ebaõnnestunud, ootel, valitud ja
    keelatud olekul on alati ka tekst, sümbol, kuju või piirjoon.
 3. **Ohtlik tegevus näeb ohtlik välja, ohutu ei näe.** Ohuvärv on ainult
-   hävitavatel tegevustel ja vigadel. Hävitav tegevus vajab all hoidmist.
+   hävitavatel tegevustel ja vigadel. Tagasivõtmine pole hävitav tegevus.
+   Hävitav tegevus vajab all hoidmist.
 4. **Andmed on kasutaja omad.** Kõik on lokaalne, eksporditav ja
    taastatav varundusest.
 

@@ -174,6 +174,14 @@ Läbipaistvusega (`opacity`) teksti ei tehta: see langetab kontrasti alla nõude
 ebaõnnestunud seerial. `--warning` ja `--danger` peavad olema eri tooniga
 (OKLab ΔE ≥ 0,10, sihiks 0,12), samuti `--accent` ja `--danger`.
 
+**Aktsent ja õnnestumine võivad olla sama värv.** Metsas ja Valukojas on
+`--accent` = `--success` teadlik identiteedivalik (Mets algusest, Valukoda
+kinnitatud 2026-12-09). Seda ei loeta auditi leiuks, sest need rollid ei
+esine kunagi ilma eristava vihjeta: õnnestumist näidatakse alati tekstiga
+(„✓ tehtud“) ja seeriarea vasaku servaga, aktsenti fookusrõnga, põhinupu või
+valiku täitena. Ohu ja hoiatuse puhul sellist erandit pole, sest „Ei tulnud
+täis“ ja hävitav tegevus peavad kõrvuti eristuma ka ilma tekstita.
+
 ### Kontrastinõuded
 
 Kõik tootmispaletid peavad mõlemas teemas täitma (WCAG 2.2 AA):
@@ -258,16 +266,30 @@ Iga komponent kasutab ainult tokeneid. Olekud on kõigis paletis samad.
 | Seeria: praegune / tehtud / ebaõnnestunud / ootel | vasak serv `--accent` / `--success` / `--danger` / tavaline + tekst („sinu kord“, „✓ tehtud“, „× jäi puudu“, „ootel“) |
 
 ### Muud
+- **Aktiivse harjutuse kaart** (`ActiveExerciseCard.tsx`): ± stepper,
+  seeriaread olekuga.
+- **Seeria logimise riba** (`SetActionBar.tsx`, `.sticky-action-bar`):
+  kleepuv, navigatsiooni kohal.
 - **Kiip** (`.tab-chip`): perioodi-, mõõdiku- ja päevavalik.
 - **Kaart** (`.panel`, `.workout-card`, `.list-card`): `--surface`,
   `--border`, `--radius-lg`.
 - **Sisend**: `--surface-strong`, `1px solid var(--control-border)`.
-- **Puhkusetaimer** (`.rest-timer-*`): täide `--accent`, lõppemas `--warning`.
+- **Puhkusetaimer** (`.rest-timer-*`): täide `--accent`, lõppemas `--warning`,
+  `prefers-reduced-motion` toetatud.
 - **Edenemisriba** (`.progress-fill`): `--accent` rajal `--surface-muted`.
-- **Graafik** (`StatChart`): joon ja punktid `--accent`; valimata tulbad
+- **Graafik** (`StatChart.tsx`, `ExerciseProgressChart.tsx`): SVG, kolm
+  y-telje märki (min, kesk, max); joon ja punktid `--accent`; valimata tulbad
   `color-mix(in srgb, var(--accent) 80%, var(--surface))`; valitud tulp
   täisvärvis ja `--text-strong` piirjoonega.
-- **Alumine navigatsioon** (`.bottom-nav`): 5 linki, aktiivse treeningu täpp.
+- **Alumine navigatsioon** (`BottomNav.tsx`, `.bottom-nav`): 5 linki,
+  aktiivse treeningu täpp.
+- **Saavutuse märk** (`AchievementsPage.tsx`): emoji ikoon, edenemisriba.
+
+## Liikumine
+
+- Üleminekud kestavad 160–180 ms ja on `ease`/`ease-out` tüüpi. Hoia-all-nupu
+  täitumine on lineaarne (`--hold-ms`).
+- `prefers-reduced-motion` lülitab välja puhkusetaimeri animatsiooni.
 
 ## Do's and Don'ts
 
@@ -292,6 +314,8 @@ Iga komponent kasutab ainult tokeneid. Olekud on kõigis paletis samad.
   0,66rem on alla 11 px (Impeccable `undersized-ui-text`).
 - Eyebrow pealkirja kohal on Impeccable'i detektori järgi „kicker-above-heading“
   muster. See on teadlik stiilivalik, kuni omanik otsustab teisiti.
+- Umbes 85 kõvakodeeritud rem-väärtust padding/gap/margin jaoks; tokeneid
+  kasutatakse umbes 100 korral.
 - Nuppude raadius `0.72rem` ja sisendite `0.85rem` on tokenitest väljas.
 - `.eyebrow` on defineeritud kaks korda (värv kirjutatakse üle `--text-muted`-iks).
 - `index.html`: `lang="en"`, `<title>app</title>`; manifesti `theme_color`
