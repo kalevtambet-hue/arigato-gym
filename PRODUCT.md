@@ -47,8 +47,8 @@ Progressioonireeglid on läbipaistvad ja muudetavad harjutuse tasemel.
   `src/styles.css`, komponenditeeki pole.
 - Teema (`system`/`light`/`dark`) ja palett (`mets`, `valukoda`, `fjord`,
   `ootrenn`) on kaks sõltumatut seadet (`src/features/settings/theme.ts`).
-- Katselised paletid Titan, Heritage ja Nordic Steel on ainult võrdluslehel,
-  mitte tootmises.
+- Katselised paletid Titan, Heritage ja Nordic Steel on Seadetes valikuna,
+  et neid päris treeningul katsetada.
 - Ükski disainiotsus ei tohi eeldada võrguühendust (välised fondid, pildid, API).
 - Kasutajaliides on eesti keeles.
 
