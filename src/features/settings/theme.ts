@@ -34,13 +34,23 @@ export function initializeThemePreference() {
   return preference;
 }
 
-export type ColorPalette = 'mets' | 'valukoda' | 'fjord' | 'ootrenn';
+export type ColorPalette =
+  | 'mets'
+  | 'valukoda'
+  | 'fjord'
+  | 'ootrenn'
+  | 'titan'
+  | 'heritage'
+  | 'nordicsteel';
 
 export const colorPalettes: { value: ColorPalette; label: string }[] = [
   { value: 'mets', label: 'Mets (roheline)' },
   { value: 'valukoda', label: 'Valukoda (grafiit ja oranž)' },
   { value: 'fjord', label: 'Fjord (tumesinine ja koobalt)' },
   { value: 'ootrenn', label: 'Öötrenn (must, lilla ja laim)' },
+  { value: 'titan', label: 'Titan (grafiit ja kollane, katseline)' },
+  { value: 'heritage', label: 'Heritage (veinipruun ja roosa, katseline)' },
+  { value: 'nordicsteel', label: 'Nordic Steel (teras ja türkiis, katseline)' },
 ];
 
 const paletteStorageKey = 'treeninguabiline-palette';

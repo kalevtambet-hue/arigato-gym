@@ -91,7 +91,7 @@ tokenile väärtuse nii tumedas kui heledas teemas.
 | Seade | Atribuut | localStorage võti | Väärtused |
 |---|---|---|---|
 | Teema | `html[data-theme]` | `treeninguabiline-theme` | `system`, `light`, `dark` |
-| Palett | `html[data-palette]` | `treeninguabiline-palette` | `mets` (vaikimisi), `valukoda`, `fjord`, `ootrenn` |
+| Palett | `html[data-palette]` | `treeninguabiline-palette` | `mets` (vaikimisi), `valukoda`, `fjord`, `ootrenn`; katselised `titan`, `heritage`, `nordicsteel` |
 
 Iga palett vajab kolme plokki: tume (`:root[data-palette=…]`), hele
 (`…[data-theme='light']`) ja `system` + `@media (prefers-color-scheme: light)`.
@@ -130,10 +130,10 @@ Mets kasutab `:root`-i ennast, seega heledas Metsas tulevad `--on-*` väärtused
   oht roosakaspunane.
 - **Öötrenn**: peaaegu must, violetne rõhk, laimiroheline „Tehtud“, magenta
   „Ei tulnud täis“, oht oranžikaspunane.
-- **Katselised** (ainult võrdluslehel, mitte tootmises): Titan (grafiit ja
-  signaalkollane), Heritage (veinpruun ja tolmune roosa), Nordic Steel (teras
-  ja türkiis). CSS: `reviews/uued-paletid-2026-12-11/uued-paletid.css`
-  projekti failides.
+- **Katselised** (Seadetes valikuna „katseline“, et neid päris trennis
+  proovida): Titan (grafiit ja signaalkollane), Heritage (veinpruun ja
+  tolmune roosa), Nordic Steel (teras ja türkiis). Kas need jäävad, otsustab
+  omanik pärast katsetamist.
 
 ### Väärtused (tootmispaletid)
 

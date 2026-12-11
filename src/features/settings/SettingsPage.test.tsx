@@ -142,6 +142,16 @@ describe('SettingsPage', () => {
     expect(localStorage.getItem('treeninguabiline-palette')).toBe('ootrenn');
   });
 
+  it('offers the experimental palettes for testing', async () => {
+    const user = userEvent.setup();
+    render(<SettingsPage />);
+    for (const palette of ['titan', 'heritage', 'nordicsteel']) {
+      await user.selectOptions(screen.getByLabelText('Värvilahendus'), palette);
+      expect(document.documentElement.dataset.palette).toBe(palette);
+      expect(localStorage.getItem('treeninguabiline-palette')).toBe(palette);
+    }
+  });
+
   it('saves a valid default rest duration after the user clears and types a new value', async () => {
     const user = userEvent.setup();
     render(<SettingsPage />);
